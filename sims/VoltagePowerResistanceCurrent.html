@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>വോൾട്ടേജ്, കറന്റ്, പവർ | Water vs Electricity Lab</title>
+  <title>വോൾട്ടേജ്, പ്രതിരോധം (l, A), കറന്റ്, പവർ | Water vs Electricity Lab</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -41,7 +41,7 @@
     }
 
     .container {
-      max-width: 860px;
+      max-width: 880px;
       width: 100%;
       background: var(--card);
       border-radius: 18px;
@@ -156,7 +156,7 @@
       padding: 16px 20px;
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 18px;
+      gap: 16px 20px;
     }
 
     @media (max-width: 580px) {
@@ -172,10 +172,11 @@
     }
 
     .slider-group label {
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       font-weight: 700;
       display: flex;
       justify-content: space-between;
+      align-items: center;
     }
 
     input[type="range"] {
@@ -184,14 +185,38 @@
       cursor: pointer;
     }
 
+    .mat-btns {
+      display: flex;
+      gap: 8px;
+    }
+
+    .mat-btn {
+      flex: 1;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .mat-btn.active {
+      background: #eff6ff;
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
     .tip-box {
       margin: 0 18px 18px;
       padding: 12px 15px;
       background: #eff6ff;
       border-left: 4px solid var(--primary);
       border-radius: 10px;
-      font-size: 0.86rem;
-      line-height: 1.6;
+      font-size: 0.85rem;
+      line-height: 1.65;
       color: #1e3a8a;
     }
   </style>
@@ -200,8 +225,8 @@
 
 <div class="container">
   <header>
-    <h1>Voltage, Current, Resistance, Power</h1>
-    <p>ജലടാങ്കിലെ വെള്ളത്തിന്റെ ഒഴുക്കും വൈദ്യുത സെർക്കീട്ടും താരതമ്യം ചെയ്യുക</p>
+    <h1>Voltage, Resistance (l, A, ρ), Current, Power</h1>
+    <p>കുഴലിന്റെ നീളവും (l) വീതിയും (A) മാറ്റുമ്പോൾ പ്രതിരോധവും (R) ഒഴുക്കും മാറുന്നത് നിരീക്ഷിക്കുക</p>
   </header>
 
   <div class="dual-stage">
@@ -209,33 +234,38 @@
     <div class="panel">
       <div class="panel-title">💧 ജലടാങ്ക് മാതൃക (Water Analogy)</div>
       <svg viewBox="0 0 360 260">
-        <line x1="55" y1="160" x2="55" y2="235" stroke="#475569" stroke-width="4" />
-        <line x1="125" y1="160" x2="125" y2="235" stroke="#475569" stroke-width="4" />
+        <!-- Tank Stand -->
+        <line x1="35" y1="160" x2="35" y2="235" stroke="#475569" stroke-width="4" />
+        <line x1="100" y1="160" x2="100" y2="235" stroke="#475569" stroke-width="4" />
 
-        <rect x="45" y="40" width="90" height="120" rx="6" fill="#1e293b" stroke="#94a3b8" stroke-width="3" />
-        <rect id="waterLevel" x="48" y="80" width="84" height="77" rx="3" fill="#38bdf8" opacity="0.85" />
-        <text x="90" y="30" fill="#38bdf8" font-size="11" font-weight="700" text-anchor="middle">മർദ്ദം (Voltage)</text>
+        <!-- Water Tank -->
+        <rect x="25" y="40" width="85" height="120" rx="6" fill="#1e293b" stroke="#94a3b8" stroke-width="3" />
+        <rect id="waterLevel" x="28" y="80" width="79" height="77" rx="3" fill="#38bdf8" opacity="0.85" />
+        <text x="67" y="30" fill="#38bdf8" font-size="11" font-weight="700" text-anchor="middle">മർദ്ദം (Voltage)</text>
 
-        <rect x="135" y="132" width="130" height="22" fill="#334155" stroke="#94a3b8" stroke-width="2" />
+        <!-- Dynamic Pipe (Changes length with l, height/width with A) -->
+        <rect id="mainPipe" x="110" y="133" width="82" height="20" fill="#334155" stroke="#94a3b8" stroke-width="2.5" />
 
-        <rect id="valveTop" x="180" y="132" width="34" height="4" fill="#ef4444" />
-        <rect id="valveBot" x="180" y="150" width="34" height="4" fill="#ef4444" />
-        <text x="197" y="122" fill="#f87171" font-size="10.5" font-weight="700" text-anchor="middle">തടസ്സം (R)</text>
+        <!-- Pipe Dimension Label -->
+        <text id="svgPipeInfo" x="151" y="114" fill="#f87171" font-size="10" font-weight="700" text-anchor="middle">l = 2 m • A = 2 mm²</text>
 
-        <line id="waterFlowLine" x1="135" y1="143" x2="275" y2="143"
+        <!-- Water Flow Inside Pipe -->
+        <line id="waterFlowLine" x1="112" y1="143" x2="192" y2="143"
               stroke="#7dd3fc" stroke-width="10" stroke-dasharray="10 10" stroke-linecap="round" />
 
-        <path id="waterFall" d="M 265 143 Q 290 143 290 185" fill="none" stroke="#38bdf8" stroke-width="8" stroke-dasharray="8 8" />
+        <!-- Water Fall -->
+        <path id="waterFall" d="M 192 143 Q 214 143 214 185" fill="none" stroke="#38bdf8" stroke-width="8" stroke-dasharray="8 8" />
 
-        <g id="turbineGroup" transform="translate(290, 200)">
-          <circle cx="0" cy="0" r="28" fill="none" stroke="#22c55e" stroke-width="3" />
-          <line x1="-28" y1="0" x2="28" y2="0" stroke="#4ade80" stroke-width="4" />
-          <line x1="0" y1="-28" x2="0" y2="28" stroke="#4ade80" stroke-width="4" />
-          <line x1="-20" y1="-20" x2="20" y2="20" stroke="#4ade80" stroke-width="4" />
-          <line x1="-20" y1="20" x2="20" y2="-20" stroke="#4ade80" stroke-width="4" />
-          <circle cx="0" cy="0" r="7" fill="#16a34a" stroke="#ffffff" stroke-width="2" />
+        <!-- Turbine (Moves with pipe end) -->
+        <g id="turbineGroup" transform="translate(214, 200)">
+          <circle cx="0" cy="0" r="26" fill="none" stroke="#22c55e" stroke-width="3" />
+          <line x1="-26" y1="0" x2="26" y2="0" stroke="#4ade80" stroke-width="4" />
+          <line x1="0" y1="-26" x2="0" y2="26" stroke="#4ade80" stroke-width="4" />
+          <line x1="-18" y1="-18" x2="18" y2="18" stroke="#4ade80" stroke-width="4" />
+          <line x1="-18" y1="18" x2="18" y2="-18" stroke="#4ade80" stroke-width="4" />
+          <circle cx="0" cy="0" r="6.5" fill="#16a34a" stroke="#ffffff" stroke-width="2" />
         </g>
-        <text x="290" y="248" fill="#4ade80" font-size="11" font-weight="700" text-anchor="middle">ടർബൈൻ (Power)</text>
+        <text id="turbineLabel" x="214" y="246" fill="#4ade80" font-size="10.5" font-weight="700" text-anchor="middle">ടർബൈൻ (Power)</text>
       </svg>
     </div>
 
@@ -250,22 +280,26 @@
           </filter>
         </defs>
 
+        <!-- Circuit Wire -->
         <rect x="65" y="65" width="230" height="145" rx="14" fill="none" stroke="#475569" stroke-width="4" />
         <rect id="elecFlowLine" x="65" y="65" width="230" height="145" rx="14"
               fill="none" stroke="#facc15" stroke-width="4" stroke-dasharray="8 16" stroke-linecap="round" />
 
+        <!-- Battery -->
         <g transform="translate(38, 105)">
           <rect x="0" y="0" width="54" height="65" rx="8" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2.5" />
           <text x="27" y="24" fill="#93c5fd" font-size="10" font-weight="700" text-anchor="middle">BATTERY</text>
           <text x="27" y="46" fill="#ffffff" font-size="15" font-weight="700" text-anchor="middle" id="svgBatV">12 V</text>
         </g>
 
-        <g transform="translate(145, 50)">
-          <rect x="0" y="0" width="70" height="30" rx="6" fill="#7f1d1d" stroke="#f87171" stroke-width="2" />
-          <path d="M 8 15 L 16 6 L 26 24 L 36 6 L 46 24 L 56 6 L 62 15" fill="none" stroke="#fca5a5" stroke-width="2.5" />
-          <text x="35" y="-8" fill="#f87171" font-size="11" font-weight="700" text-anchor="middle" id="svgRes">R = 4 Ω</text>
+        <!-- Dynamic Conductor / Resistor (Changes width with l, height with A) -->
+        <g id="conductorGroup">
+          <rect id="resBody" x="145" y="53" width="70" height="24" rx="5" fill="#64748b" stroke="#fde68a" stroke-width="2" />
+          <text x="180" y="28" fill="#f87171" font-size="11" font-weight="700" text-anchor="middle" id="svgRes">R = 4.0 Ω</text>
+          <text x="180" y="102" fill="#cbd5e1" font-size="9.5" font-weight="700" text-anchor="middle" id="svgResDims">l = 2 m • A = 2 mm²</text>
         </g>
 
+        <!-- Bulb -->
         <g transform="translate(295, 138)">
           <circle id="bulbAura" cx="0" cy="0" r="36" fill="#fde047" opacity="0.5" filter="url(#glowBulb)" />
           <circle id="bulbBody" cx="0" cy="0" r="22" fill="#fef08a" stroke="#f59e0b" stroke-width="2.5" />
@@ -273,22 +307,24 @@
         </g>
         <text x="295" y="182" fill="#4ade80" font-size="11" font-weight="700" text-anchor="middle">ബൾബ് (Power)</text>
 
+        <!-- Ammeter -->
         <rect x="132" y="196" width="96" height="26" rx="6" fill="#1e293b" stroke="#facc15" stroke-width="1.5" />
         <text x="180" y="213" fill="#fde047" font-size="11.5" font-weight="700" text-anchor="middle" id="svgCurr">I = 3.0 A</text>
       </svg>
     </div>
   </div>
 
+  <!-- STATS -->
   <div class="stats-grid">
     <div class="stat-box v">
       <div class="stat-label">വോൾട്ടേജ് (V)</div>
       <div class="stat-val" id="valV">12 V</div>
-      <div class="stat-sub">ടാങ്കിന്റെ ഉയരം / മർദ്ദം</div>
+      <div class="stat-sub">ടാങ്കിലെ മർദ്ദം</div>
     </div>
     <div class="stat-box r">
-      <div class="stat-label">പ്രതിരോധം (R)</div>
-      <div class="stat-val" id="valR">4 Ω</div>
-      <div class="stat-sub">പൈപ്പിലെ തടസ്സം (Pipe Restriction)</div>
+      <div class="stat-label">പ്രതിരോധം (R = ρ·l/A)</div>
+      <div class="stat-val" id="valR">4.0 Ω</div>
+      <div class="stat-sub" id="subR">നീളവും വീതിയും അനുസരിച്ച്</div>
     </div>
     <div class="stat-box i">
       <div class="stat-label">കറന്റ് (I = V / R)</div>
@@ -302,10 +338,11 @@
     </div>
   </div>
 
+  <!-- CONTROLS -->
   <div class="controls">
     <div class="slider-group">
       <label>
-        <span>⬆️ വോൾട്ടേജ് / ടാങ്കിലെ വെള്ളം (V)</span>
+        <span>⬆️ വോൾട്ടേജ് / മർദ്ദം (V)</span>
         <span id="lblV">12 V</span>
       </label>
       <input type="range" id="sliderV" min="3" max="24" step="3" value="12" />
@@ -313,10 +350,29 @@
 
     <div class="slider-group">
       <label>
-        <span>🚧 പ്രതിരോധം / Pipe Restriction (R)</span>
-        <span id="lblR">4 Ω</span>
+        <span>🧪 പദാർത്ഥം / റെസിസ്റ്റിവിറ്റി (ρ)</span>
+        <span id="lblRho">നിക്രോം (കൂടിയ ρ)</span>
       </label>
-      <input type="range" id="sliderR" min="2" max="12" step="2" value="4" />
+      <div class="mat-btns">
+        <button type="button" class="mat-btn" id="btnCopper" onclick="setMaterial(2, 'ചെമ്പ് (കുറഞ്ഞ ρ)', '#d97706', '#92400e')">ചെമ്പ് (ρ കുറവ്)</button>
+        <button type="button" class="mat-btn active" id="btnNichrome" onclick="setMaterial(4, 'നിക്രോം (കൂടിയ ρ)', '#64748b', '#334155')">നിക്രോം (ρ കൂടുതൽ)</button>
+      </div>
+    </div>
+
+    <div class="slider-group">
+      <label>
+        <span>📏 കുഴലിന്റെ / ചാലകത്തിന്റെ നീളം (l ↑ ⇒ R ↑)</span>
+        <span id="lblL">2 m</span>
+      </label>
+      <input type="range" id="sliderL" min="1" max="5" step="1" value="2" />
+    </div>
+
+    <div class="slider-group">
+      <label>
+        <span>⭕ കുഴലിന്റെ വീതി / കനം (A ↑ ⇒ R ↓)</span>
+        <span id="lblA">2 mm²</span>
+      </label>
+      <input type="range" id="sliderA" min="1" max="4" step="1" value="2" />
     </div>
   </div>
 
@@ -325,59 +381,122 @@
 
 <script>
   const sliderV = document.getElementById('sliderV');
-  const sliderR = document.getElementById('sliderR');
+  const sliderL = document.getElementById('sliderL');
+  const sliderA = document.getElementById('sliderA');
+
+  let rho = 4;
+  let matName = 'നിക്രോം (കൂടിയ ρ)';
+  let matColor = '#64748b';
+  let pipeColor = '#334155';
 
   let flowOffset = 0;
   let turbineAngle = 0;
+  let turbineX = 214;
   let currentI = 3;
   let powerP = 36;
 
+  function setMaterial(val, name, color, pColor) {
+    rho = val;
+    matName = name;
+    matColor = color;
+    pipeColor = pColor;
+    document.getElementById('btnCopper').classList.toggle('active', val === 2);
+    document.getElementById('btnNichrome').classList.toggle('active', val === 4);
+    document.getElementById('lblRho').textContent = name;
+    update();
+  }
+
   function update() {
     const V = parseFloat(sliderV.value);
-    const R = parseFloat(sliderR.value);
+    const l = parseFloat(sliderL.value);
+    const A = parseFloat(sliderA.value);
+
+    // R = rho * (l / A)
+    const R = (rho * l) / A;
     currentI = V / R;
     powerP = V * currentI;
 
+    // Labels & Stats
     document.getElementById('lblV').textContent = `${V} V`;
-    document.getElementById('lblR').textContent = `${R} Ω`;
+    document.getElementById('lblL').textContent = `${l} m`;
+    document.getElementById('lblA').textContent = `${A} mm²`;
+
     document.getElementById('valV').textContent = `${V} V`;
-    document.getElementById('valR').textContent = `${R} Ω`;
+    document.getElementById('valR').textContent = `${R.toFixed(1)} Ω`;
     document.getElementById('valI').textContent = `${currentI.toFixed(1)} A`;
     document.getElementById('valP').textContent = `${Math.round(powerP)} W`;
 
     document.getElementById('svgBatV').textContent = `${V} V`;
-    document.getElementById('svgRes').textContent = `R = ${R} Ω`;
+    document.getElementById('svgRes').textContent = `R = ${R.toFixed(1)} Ω`;
+    document.getElementById('svgResDims').textContent = `l = ${l} m • A = ${A} mm²`;
     document.getElementById('svgCurr').textContent = `I = ${currentI.toFixed(1)} A`;
     document.getElementById('svgPower').textContent = `${Math.round(powerP)} W`;
 
+    // 1. Water Level (Voltage)
     const waterH = 16 + (V / 24) * 96;
     const waterRect = document.getElementById('waterLevel');
     waterRect.setAttribute('y', 157 - waterH);
     waterRect.setAttribute('height', waterH);
 
-    const valveH = 1 + ((R - 2) / 10) * 7.5;
-    document.getElementById('valveTop').setAttribute('height', valveH);
-    document.getElementById('valveBot').setAttribute('y', 154 - valveH);
-    document.getElementById('valveBot').setAttribute('height', valveH);
+    // 2. Dynamic Water Pipe (Length l -> pipe width, Area A -> pipe height/thickness)
+    const pipeStartX = 110;
+    const pipeCenterY = 143;
+    const pipeW = 50 + (l - 1) * 32; // 50 to 178
+    const pipeH = 10 + (A - 1) * 8;  // 10 to 34
+    const pipeEndX = pipeStartX + pipeW;
 
-    const streamW = Math.min(14, Math.max(3, currentI * 2.2));
-    document.getElementById('waterFlowLine').setAttribute('stroke-width', streamW);
-    document.getElementById('waterFall').setAttribute('stroke-width', streamW * 0.85);
+    const mainPipe = document.getElementById('mainPipe');
+    mainPipe.setAttribute('x', pipeStartX);
+    mainPipe.setAttribute('y', pipeCenterY - pipeH / 2);
+    mainPipe.setAttribute('width', pipeW);
+    mainPipe.setAttribute('height', pipeH);
+    mainPipe.setAttribute('fill', pipeColor);
 
+    const pipeInfo = document.getElementById('svgPipeInfo');
+    pipeInfo.setAttribute('x', pipeStartX + pipeW / 2);
+    pipeInfo.setAttribute('y', pipeCenterY - pipeH / 2 - 8);
+    pipeInfo.textContent = `l = ${l} m • A = ${A} mm²`;
+
+    // Water Flow inside pipe & fall to turbine
+    const waterFlowLine = document.getElementById('waterFlowLine');
+    waterFlowLine.setAttribute('x1', pipeStartX + 2);
+    waterFlowLine.setAttribute('x2', pipeEndX);
+    waterFlowLine.setAttribute('stroke-width', Math.max(4, pipeH - 5));
+
+    turbineX = pipeEndX + 22;
+    const waterFall = document.getElementById('waterFall');
+    waterFall.setAttribute('d', `M ${pipeEndX} ${pipeCenterY} Q ${turbineX} ${pipeCenterY} ${turbineX} 185`);
+    waterFall.setAttribute('stroke-width', Math.max(3.5, (pipeH - 5) * 0.8));
+
+    document.getElementById('turbineLabel').setAttribute('x', turbineX);
+
+    // 3. Electric Conductor Visual (Length l -> width, Area A -> height)
+    const resW = 46 + (l - 1) * 24; // 46 to 142
+    const resH = 10 + (A - 1) * 7;  // 10 to 31
+    const resBody = document.getElementById('resBody');
+    resBody.setAttribute('x', 180 - resW / 2);
+    resBody.setAttribute('y', 65 - resH / 2);
+    resBody.setAttribute('width', resW);
+    resBody.setAttribute('height', resH);
+    resBody.setAttribute('fill', matColor);
+
+    // 4. Bulb Glow
     const glow = Math.min(1, Math.max(0.1, powerP / 120));
     document.getElementById('bulbAura').setAttribute('opacity', glow.toFixed(2));
     document.getElementById('bulbBody').setAttribute('fill', powerP > 15 ? '#fef08a' : '#cbd5e1');
 
+    // 5. Explanation Tip
     document.getElementById('tipBox').innerHTML = `
-      <strong>ഇപ്പോൾ സംഭവിക്കുന്നത്:</strong><br>
-      • <strong>${V} V മർദ്ദത്തിൽ (Voltage)</strong>, <strong>${R} Ω തടസ്സത്തിലൂടെ (Resistance)</strong> ഒഴുകുന്ന കറന്റ് <strong>${currentI.toFixed(1)} A</strong> ആണ്.<br>
-      • മർദ്ദവും ഒഴുക്കും ചേർന്ന് ഉണ്ടാക്കുന്ന ആകെ ശക്തിയാണ് (<strong>Power = ${V} × ${currentI.toFixed(1)} = ${Math.round(powerP)} W</strong>) ടർബൈനിനെ കറക്കുന്നതും ബൾബിനെ പ്രകാശിപ്പിക്കുന്നതും!
+      <strong>ഇപ്പോൾ സംഭവിക്കുന്നത് (R = ρ · l / A):</strong><br>
+      • <strong>നീളം (${l} m)</strong> കൂടുമ്പോൾ കുഴലിന്റെ നീളവും പ്രതിരോധവും (R) ആനുപാതികമായി കൂടും.<br>
+      • <strong>വീതി / കനം (${A} mm²)</strong> കൂടുമ്പോൾ വെള്ളം (ഇലക്ട്രോണുകൾ) വേഗത്തിൽ ഒഴുകി വരും, പ്രതിരോധം കുറയും.<br>
+      • ഇപ്പോഴത്തെ പ്രതിരോധം <strong>R = ${R.toFixed(1)} Ω</strong> ആയതിനാൽ, <strong>${V} V</strong> വോൾട്ടേജിൽ <strong>${currentI.toFixed(1)} A</strong> കറന്റും <strong>${Math.round(powerP)} W</strong> പവറും ലഭിക്കുന്നു.
     `;
   }
 
   function animate() {
-    const flowSpeed = Math.min(6, Math.max(0.4, currentI * 0.85));
-    const spinSpeed = Math.min(14, Math.max(0.8, powerP * 0.12));
+    const flowSpeed = Math.min(8, Math.max(0.35, currentI * 0.9));
+    const spinSpeed = Math.min(16, Math.max(0.6, powerP * 0.12));
 
     flowOffset -= flowSpeed;
     turbineAngle = (turbineAngle + spinSpeed) % 360;
@@ -385,13 +504,14 @@
     document.getElementById('waterFlowLine').setAttribute('stroke-dashoffset', flowOffset);
     document.getElementById('waterFall').setAttribute('stroke-dashoffset', flowOffset);
     document.getElementById('elecFlowLine').setAttribute('stroke-dashoffset', flowOffset);
-    document.getElementById('turbineGroup').setAttribute('transform', `translate(290, 200) rotate(${turbineAngle})`);
+    document.getElementById('turbineGroup').setAttribute('transform', `translate(${turbineX}, 200) rotate(${turbineAngle})`);
 
     requestAnimationFrame(animate);
   }
 
   sliderV.addEventListener('input', update);
-  sliderR.addEventListener('input', update);
+  sliderL.addEventListener('input', update);
+  sliderA.addEventListener('input', update);
 
   update();
   animate();
