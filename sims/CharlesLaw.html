@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Charles's Law — Clean Classroom Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Noto+Sans+Malayalam:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --ink-soft: #475569;
+    --muted: #64748b;
+    --border: #e2e8f0;
+
+    --brand: #312e81;
+    --brand-mid: #4f46e5;
+    --brand-soft: #eef2ff;
+
+    --vol: #0284c7;
+    --vol-grad: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+
+    --temp: #ea580c;
+    --temp-grad: linear-gradient(180deg, #fb923c 0%, #dc2626 100%);
+
+    --ok: #059669;
+    --warn-bg: #fffbeb;
+    --warn-border: #fde68a;
+    --warn-ink: #92400e;
+
+    --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 10px 28px -8px rgba(15, 23, 42, 0.09);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+
+  body {
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Malayalam', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .screen {
+    flex: 1;
+    min-height: 0;
+    display: none;
+    flex-direction: column;
+  }
+  .screen.show { display: flex; }
+
+  /* ==================== SCREEN 1 ==================== */
+  .s1-main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 16px;
+    padding: 14px 20px 12px;
+    max-width: 1320px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .s1-left {
+    flex: 1.9;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .prop-banner {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 5px solid var(--temp);
+    border-radius: 14px;
+    padding: 9px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .prop-banner .big { font-size: 20px; font-weight: 800; color: var(--temp); white-space: nowrap; }
+  .prop-banner .mid { font-size: 13px; font-weight: 600; color: var(--ink-soft); line-height: 1.35; }
+  .prop-banner .mid b { color: var(--ink); }
+  .prop-badges { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+
+  .const-pill {
+    font-size: 11.5px; font-weight: 800; background: var(--warn-bg); color: var(--warn-ink);
+    border: 1px solid var(--warn-border); padding: 5px 11px; border-radius: 8px; white-space: nowrap;
+  }
+
+  .vt-pill {
+    font-size: 12px; font-weight: 800; background: var(--brand-soft); color: var(--brand-mid);
+    border: 1px solid #c7d2fe; padding: 5px 11px; border-radius: 8px; white-space: nowrap;
+  }
+
+  .stage-area {
+    flex: 1;
+    min-height: 0;
+    background-color: #ffffff;
+    background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+    background-size: 20px 20px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
+  }
+
+  .room-hint {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.88);
+    color: #f8fafc;
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* CYLINDER + PISTON + MATCHSTICK */
+  .cyl-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 24px;
+  }
+
+  .cylinder {
+    position: relative;
+    width: 220px;
+    height: 300px;
+    border: 3px solid #94a3b8;
+    border-top: none;
+    border-radius: 0 0 20px 20px;
+    background: linear-gradient(135deg, rgba(224, 242, 254, 0.35) 0%, rgba(248, 250, 252, 0.2) 60%, rgba(224, 242, 254, 0.35) 100%);
+    box-shadow: inset 0 0 18px rgba(148, 163, 184, 0.16), 0 12px 24px rgba(15, 23, 42, 0.08);
+    overflow: hidden;
+    transition: border-color 0.35s ease, box-shadow 0.35s ease;
+  }
+
+  .cylinder.hot {
+    border-color: #f97316;
+    box-shadow: inset 0 0 24px rgba(249, 115, 22, 0.16), 0 0 18px rgba(249, 115, 22, 0.18);
+  }
+
+  .cylinder.cold {
+    border-color: #38bdf8;
+    box-shadow: inset 0 0 22px rgba(56, 189, 248, 0.18);
+  }
+
+  .cylinder-sm {
+    width: 155px;
+    height: 215px;
+  }
+
+  .shine {
+    position: absolute; left: 10px; top: 10px; bottom: 14px; width: 8px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0.18) 100%);
+    border-radius: 999px; pointer-events: none; z-index: 3;
+  }
+
+  /* MOVABLE PISTON */
+  .piston-group {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 120px;
+    transition: top 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 4;
+    pointer-events: none;
+  }
+
+  .piston-rod {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 14px;
+    width: 14px;
+    height: 260px;
+    background: linear-gradient(90deg, #64748b 0%, #cbd5e1 45%, #475569 100%);
+    border-radius: 4px;
+  }
+
+  .piston-head {
+    width: 100%;
+    height: 16px;
+    background: linear-gradient(180deg, #475569 0%, #1e293b 55%, #0f172a 100%);
+    border-bottom: 2px solid #94a3b8;
+    box-shadow: 0 4px 8px rgba(15, 23, 42, 0.25);
+  }
+
+  /* UPRIGHT MATCHSTICK INSIDE BOTTOM */
+  .matchstick {
+    position: absolute;
+    bottom: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .flame {
+    width: 16px;
+    height: 26px;
+    background: radial-gradient(circle at 50% 72%, #ffffff 0%, #fef08a 35%, #f97316 75%, rgba(239,68,68,0) 100%);
+    border-radius: 50% 50% 45% 45%;
+    margin-bottom: -4px;
+    transform-origin: bottom center;
+    animation: flicker 0.35s infinite alternate ease-in-out;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+  }
+
+  @keyframes flicker {
+    0% { transform: scale(var(--fscale, 1)) rotate(-3deg); }
+    100% { transform: scale(calc(var(--fscale, 1) * 1.08)) rotate(3deg); }
+  }
+
+  .match-head {
+    width: 9px;
+    height: 12px;
+    background: radial-gradient(circle at 35% 35%, #ef4444, #991b1b);
+    border-radius: 50%;
+  }
+
+  .match-wood {
+    width: 4px;
+    height: 36px;
+    background: linear-gradient(90deg, #b45309, #f59e0b, #b45309);
+    border-radius: 0 0 2px 2px;
+  }
+
+  .cylinder-sm .match-wood { height: 24px; }
+  .cylinder-sm .flame { width: 12px; height: 20px; }
+
+  .mol {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 32%, #fef08a 0%, #f59e0b 60%, #b45309 100%);
+    box-shadow: 0 1px 3px rgba(180, 83, 9, 0.4);
+    will-change: left, top;
+    z-index: 3;
+  }
+
+  .cyl-label {
+    margin-top: 10px;
+    font-size: 12.5px;
+    font-weight: 800;
+    background: #0f172a;
+    color: #ffffff;
+    padding: 4px 15px;
+    border-radius: 999px;
+  }
+
+  /* RIGHT SCALE PANEL (SCREEN 1) */
+  .s1-right { flex: 0.6; min-width: 220px; display: flex; flex-direction: column; min-height: 0; }
+  .vert-panel {
+    flex: 1; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px; padding: 16px; display: flex; flex-direction: column; box-shadow: var(--shadow-md);
+  }
+  .vert-panel h3 { font-size: 13.5px; text-align: center; font-weight: 800; color: var(--ink); margin-bottom: 14px; }
+  .vert-bars { flex: 1; min-height: 0; display: flex; gap: 18px; justify-content: center; }
+  .vert-col { flex: 1; display: flex; flex-direction: column; align-items: center; min-height: 0; }
+  .vert-val { font-size: 14px; font-weight: 800; margin-bottom: 8px; color: var(--ink); }
+  .vert-track {
+    flex: 1; width: 100%; max-width: 48px; background: #f1f5f9; border: 1.5px solid #e2e8f0;
+    border-radius: 14px; overflow: hidden; display: flex; align-items: flex-end; padding: 4px;
+  }
+  .vert-fill { width: 100%; border-radius: 10px; transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+  .vert-fill.t { background: var(--temp-grad); }
+  .vert-fill.v { background: var(--vol-grad); }
+  .vert-lbl { font-size: 12px; font-weight: 700; color: var(--ink-soft); margin-top: 8px; }
+  .vert-arrow { font-size: 12px; font-weight: 800; margin-top: 2px; }
+  .vert-note {
+    font-size: 11px; color: var(--ink-soft); background: #f8fafc; border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px; text-align: center; margin-top: 12px; line-height: 1.5; font-weight: 600;
+  }
+
+  /* BOTTOM CONTROLS */
+  .s1-controls, .s2-controls {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 9px 20px;
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.03);
+  }
+  .ctrl-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .screen-switch {
+    display: flex; gap: 4px; background: #f1f5f9; padding: 4px;
+    border-radius: 10px; border: 1px solid var(--border);
+  }
+  .sw-btn {
+    padding: 6px 13px; border: none; background: transparent; color: var(--ink-soft);
+    border-radius: 7px; font-weight: 700; font-size: 12px; cursor: pointer; transition: 0.15s;
+  }
+  .sw-btn.active { background: var(--brand); color: #ffffff; box-shadow: 0 2px 6px rgba(49, 46, 129, 0.25); }
+
+  .step-btn {
+    padding: 8px 13px; border: 1.5px solid #cbd5e1; background: #ffffff; color: var(--ink);
+    border-radius: 10px; font-weight: 700; font-size: 12.5px; cursor: pointer;
+  }
+  .step-btn.plus { background: var(--temp); color: #ffffff; border-color: var(--temp); }
+  .slider-box {
+    display: flex; align-items: center; gap: 10px; background: #f8fafc;
+    border: 1.5px solid var(--border); border-radius: 10px; padding: 6px 12px; min-width: 280px;
+  }
+  .slider-box label { font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+  .slider-box input { flex: 1; accent-color: var(--temp); cursor: pointer; }
+  .slider-box span {
+    font-size: 12px; font-weight: 800; background: var(--temp); color: #ffffff;
+    padding: 3px 9px; border-radius: 6px; min-width: 64px; text-align: center;
+  }
+  .ctrl-btn {
+    padding: 8px 13px; border: 1.5px solid #cbd5e1; background: #ffffff; color: var(--ink);
+    border-radius: 10px; font-weight: 700; font-size: 12.5px; cursor: pointer;
+  }
+  .ctrl-btn.pause { background: #f59e0b; color: #ffffff; border-color: #d97706; }
+  .ctrl-btn.pause.paused { background: var(--ok); border-color: #047857; }
+
+  /* ==================== SCREEN 2 ==================== */
+  .s2-main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 20px;
+    max-width: 1320px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .s2-toolbar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 7px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    box-shadow: var(--shadow-sm);
+  }
+  .tb-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  .mode-btn {
+    padding: 6px 12px; border: 1.5px solid #cbd5e1; background: #f8fafc;
+    color: var(--ink-soft); border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer;
+  }
+  .mode-btn.active { background: var(--temp); color: #ffffff; border-color: var(--temp); }
+  .mode-btn.active.blue { background: var(--vol); border-color: var(--vol); }
+
+  .hide-chip {
+    display: flex; align-items: center; gap: 5px; background: var(--warn-bg);
+    border: 1px solid var(--warn-border); border-radius: 8px; padding: 5px 9px;
+    font-size: 12px; font-weight: 700; color: var(--warn-ink); cursor: pointer;
+  }
+  .hide-chip input { accent-color: var(--brand); width: 13px; height: 13px; }
+
+  .ans-btn {
+    padding: 6px 12px; background: var(--ok); color: #ffffff; border: none;
+    border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer;
+  }
+  .view-calc-btn {
+    padding: 6px 12px; background: var(--brand-soft); color: var(--brand);
+    border: 1.5px solid #c7d2fe; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer;
+  }
+  .view-calc-btn.active { background: var(--brand); color: #ffffff; border-color: var(--brand); }
+
+  .s2-workspace { flex: 1; min-height: 0; display: flex; gap: 14px; }
+
+  .unified-box {
+    flex: 1; min-width: 0;
+    background-color: #ffffff;
+    background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+    background-size: 20px 20px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 14px 20px;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: 36px;
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+  }
+
+  .cyl-col {
+    flex: 1; max-width: 380px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px;
+  }
+
+  .col-tag {
+    font-size: 11px; font-weight: 800; background: var(--brand); color: #ffffff;
+    padding: 3px 11px; border-radius: 999px;
+  }
+  .col-tag.green { background: var(--ok); }
+
+  .tv-big { display: flex; gap: 10px; }
+  .tv-box {
+    background: rgba(255, 255, 255, 0.96); border: 1.5px solid var(--border);
+    border-radius: 11px; padding: 6px 14px; text-align: center; min-width: 104px;
+    box-shadow: var(--shadow-sm);
+  }
+  .tv-box .num { font-size: 17px; font-weight: 800; color: var(--ink); }
+  .tv-box .lbl { font-size: 10.5px; font-weight: 800; color: var(--muted); }
+  .tv-box.hidden-val { background: #fff1f2; border-color: #fda4af; }
+  .tv-box.hidden-val .num { color: #dc2626; }
+
+  .tv-input {
+    width: 64px; margin-top: 3px; text-align: center; border: 1.5px solid #cbd5e1;
+    border-radius: 6px; padding: 2px 4px; font-weight: 700; font-size: 12px;
+  }
+
+  .cyl-stage-s2 { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+
+  .s2-sliders-wrap { width: 100%; max-width: 340px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .s2-slider {
+    background: rgba(255, 255, 255, 0.96); border: 1.5px solid var(--border);
+    border-radius: 10px; padding: 5px 9px;
+  }
+  .s2-slider label { font-size: 11px; font-weight: 700; display: flex; justify-content: space-between; color: var(--ink-soft); }
+  .s2-slider input { width: 100%; accent-color: var(--temp); margin-top: 3px; cursor: pointer; }
+  .s2-slider.disabled { opacity: 0.42; }
+
+  /* SIDE KANAKK */
+  .side-kanakk {
+    width: 270px; flex-shrink: 0; background: var(--surface);
+    border: 1.5px solid #c7d2fe; border-radius: 18px; padding: 16px;
+    display: none; flex-direction: column; justify-content: center; gap: 14px;
+    box-shadow: var(--shadow-md);
+  }
+  .side-kanakk.show { display: flex; }
+  .kanakk-title { font-size: 13px; font-weight: 800; color: var(--brand); border-bottom: 1.5px solid var(--brand-soft); padding-bottom: 8px; }
+  .kanakk-step { background: var(--brand-soft); border-radius: 11px; padding: 10px 12px; font-size: 13px; line-height: 1.65; color: var(--brand); }
+  .kanakk-ans { background: #ecfdf5; border: 1.5px solid #a7f3d0; border-radius: 11px; padding: 10px 12px; font-size: 14.5px; font-weight: 800; color: #065f46; text-align: center; }
+
+  @media (max-width: 920px) {
+    html, body { overflow: auto; }
+    .app { height: auto; min-height: 100dvh; }
+    .s1-main, .s2-workspace, .unified-box { flex-direction: column; }
+    .side-kanakk { width: 100%; }
+    .slider-box { min-width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ==================== SCREEN 1 ==================== -->
+  <div class="screen show" id="screen1">
+    <div class="s1-main">
+      <div class="s1-left">
+        <div class="prop-banner">
+          <div class="big">V ∝ T</div>
+          <div class="mid">വ്യാപ്തവും (V) കെൽവിൻ താപനിലയും (T) <b>നേർ അനുപാതത്തിലാണ്</b> — Temperature കൂടുമ്പോൾ Volume കൂടും.</div>
+          <div class="prop-badges">
+            <span class="const-pill">🔒 P = CONSTANT</span>
+            <span class="vt-pill">V / T = 0.01</span>
+          </div>
+        </div>
+
+        <div class="stage-area">
+          <div class="cyl-wrap">
+            <div class="cylinder" id="cyl1">
+              <div class="shine"></div>
+              <div class="piston-group" id="piston1">
+                <div class="piston-rod"></div>
+                <div class="piston-head"></div>
+              </div>
+              <div class="matchstick">
+                <div class="flame" id="flame1"></div>
+                <div class="match-head"></div>
+                <div class="match-wood"></div>
+              </div>
+            </div>
+            <div class="cyl-label" id="cylLabel1">🔥 300 K &nbsp;|&nbsp; 3.00 L</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="s1-right">
+        <div class="vert-panel">
+          <h3>📊 Live Vertical Scale</h3>
+          <div class="vert-bars">
+            <div class="vert-col">
+              <div class="vert-val" id="vertTVal">300 K</div>
+              <div class="vert-track"><div class="vert-fill t" id="vertTFill" style="height:50%"></div></div>
+              <div class="vert-lbl">Temp (T)</div>
+              <div class="vert-arrow" id="vertTArrow" style="color:var(--temp)">—</div>
+            </div>
+            <div class="vert-col">
+              <div class="vert-val" id="vertVVal">3.00 L</div>
+              <div class="vert-track"><div class="vert-fill v" id="vertVFill" style="height:50%"></div></div>
+              <div class="vert-lbl">Volume (V)</div>
+              <div class="vert-arrow" id="vertVArrow" style="color:var(--vol)">—</div>
+            </div>
+          </div>
+          <div class="vert-note">T bar ↑ ഉയരുമ്പോൾ V bar ↑ ഉയരും<br>തന്മാത്രകളുടെ എണ്ണം (24) മാറില്ല</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="s1-controls">
+      <div class="screen-switch">
+        <button class="sw-btn nav-s1 active" onclick="showScreen(1)">Screen 1</button>
+        <button class="sw-btn nav-s2" onclick="showScreen(2)">Screen 2</button>
+      </div>
+
+      <div class="ctrl-group">
+        <button class="step-btn" onclick="stepT(-20)">− 20 K</button>
+        <div class="slider-box">
+          <label>Temp (T)</label>
+          <input type="range" id="slT1" min="200" max="600" step="10" value="300">
+          <span id="slT1Val">300 K</span>
+        </div>
+        <button class="step-btn plus" onclick="stepT(20)">+ 20 K</button>
+      </div>
+
+      <div class="ctrl-group">
+        <button class="ctrl-btn pause" id="btnPause1" onclick="togglePause1()">⏸️ Pause</button>
+        <button class="ctrl-btn" onclick="reset1()">🔄 Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 2 ==================== -->
+  <div class="screen" id="screen2">
+    <div class="s2-main">
+      <div class="s2-toolbar">
+        <div class="tb-group">
+          <button class="mode-btn active" id="modeTBtn" onclick="setMode('T')">T → V</button>
+          <button class="mode-btn blue" id="modeVBtn" onclick="setMode('V')">V → T</button>
+        </div>
+
+        <div class="tb-group">
+          <label class="hide-chip"><input type="checkbox" id="chkHideT" onchange="updateS2()"> T₂ Hide</label>
+          <label class="hide-chip"><input type="checkbox" id="chkHideV" onchange="updateS2()"> V₂ Hide</label>
+          <button class="ans-btn" onclick="showAnswer()">👁️ Answer</button>
+          <button class="view-calc-btn" id="btnViewCalc" onclick="toggleCalc()">🧮 View Kanakk</button>
+        </div>
+      </div>
+
+      <div class="s2-workspace">
+        <div class="unified-box">
+          <!-- CYLINDER A -->
+          <div class="cyl-col">
+            <span class="col-tag">Cylinder A (T₁, V₁)</span>
+            <div class="tv-big">
+              <div class="tv-box">
+                <div class="num" id="t1Disp">300 K</div>
+                <div class="lbl">T₁</div>
+                <input class="tv-input" type="number" id="inpT1" value="300" step="10" min="150" max="600" onchange="updateS2()">
+              </div>
+              <div class="tv-box">
+                <div class="num" id="v1Disp">3.00 L</div>
+                <div class="lbl">V₁</div>
+                <input class="tv-input" type="number" id="inpV1" value="3" step="0.5" min="1" max="6" onchange="updateS2()">
+              </div>
+            </div>
+
+            <div class="cyl-stage-s2">
+              <div class="cyl-wrap" style="margin-top:0">
+                <div class="cylinder cylinder-sm" id="cylA">
+                  <div class="shine"></div>
+                  <div class="piston-group" id="pistonA"><div class="piston-rod"></div><div class="piston-head"></div></div>
+                  <div class="matchstick"><div class="flame" id="flameA"></div><div class="match-head"></div><div class="match-wood"></div></div>
+                </div>
+                <div class="cyl-label" id="cylALabel">3.00 L</div>
+              </div>
+            </div>
+            <div style="height:44px"></div>
+          </div>
+
+          <!-- CYLINDER B -->
+          <div class="cyl-col">
+            <span class="col-tag green">Cylinder B (T₂, V₂)</span>
+            <div class="tv-big">
+              <div class="tv-box" id="boxT2">
+                <div class="num" id="t2Disp">300 K</div>
+                <div class="lbl">T₂</div>
+              </div>
+              <div class="tv-box" id="boxV2">
+                <div class="num" id="v2Disp">3.00 L</div>
+                <div class="lbl">V₂</div>
+              </div>
+            </div>
+
+            <div class="cyl-stage-s2">
+              <div class="cyl-wrap" style="margin-top:0">
+                <div class="cylinder cylinder-sm" id="cylB">
+                  <div class="shine"></div>
+                  <div class="piston-group" id="pistonB"><div class="piston-rod"></div><div class="piston-head"></div></div>
+                  <div class="matchstick"><div class="flame" id="flameB"></div><div class="match-head"></div><div class="match-wood"></div></div>
+                </div>
+                <div class="cyl-label" id="cylBLabel">3.00 L</div>
+              </div>
+            </div>
+
+            <div class="s2-sliders-wrap">
+              <div class="s2-slider" id="sliderT2Box">
+                <label><span>T₂</span><span id="t2SliderVal">300 K</span></label>
+                <input type="range" id="slT2" min="200" max="600" step="10" value="300">
+              </div>
+              <div class="s2-slider disabled" id="sliderV2Box">
+                <label><span>V₂</span><span id="v2SliderVal">3.00 L</span></label>
+                <input type="range" id="slV2" min="1.5" max="6" step="0.5" value="3" disabled>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SIDE KANAKK -->
+        <div class="side-kanakk" id="sideKanakk">
+          <div class="kanakk-title">🧮 കണക്ക് (Calculation)</div>
+          <div class="kanakk-step" id="calcSteps"></div>
+          <div class="kanakk-ans" id="calcFinal"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="s2-controls">
+      <div class="screen-switch">
+        <button class="sw-btn nav-s1" onclick="showScreen(1)">Screen 1</button>
+        <button class="sw-btn nav-s2 active" onclick="showScreen(2)">Screen 2</button>
+      </div>
+      <span class="const-pill">🔒 P = CONSTANT</span>
+      <button class="ctrl-btn" onclick="resetS2()">🔄 Reset</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function showScreen(n) {
+  document.getElementById('screen1').className = 'screen ' + (n === 1 ? 'show' : '');
+  document.getElementById('screen2').className = 'screen ' + (n === 2 ? 'show' : '');
+  document.querySelectorAll('.nav-s1').forEach(b => b.classList.toggle('active', n === 1));
+  document.querySelectorAll('.nav-s2').forEach(b => b.classList.toggle('active', n === 2));
+}
+
+/* ==================== SCREEN 1 ==================== */
+let currentT1 = 300, paused1 = false;
+const cyl1 = document.getElementById('cyl1');
+const piston1 = document.getElementById('piston1');
+const flame1 = document.getElementById('flame1');
+const mols1 = [];
+
+function getPistonTop(cylH, volL) {
+  // volL in [1.5 .. 6.5] -> piston top from bottom
+  const frac = Math.max(0.18, Math.min(0.88, volL / 6.5));
+  const gasH = frac * (cylH - 22);
+  return cylH - gasH - 16;
+}
+
+for (let i = 0; i < 24; i++) {
+  const d = document.createElement('div');
+  d.className = 'mol';
+  cyl1.appendChild(d);
+  const a = Math.random() * Math.PI * 2;
+  mols1.push({
+    el: d,
+    x: 20 + Math.random() * 170,
+    y: 180 + Math.random() * 90,
+    vx: Math.cos(a),
+    vy: Math.sin(a)
+  });
+}
+
+function moveMols1() {
+  if (!paused1) {
+    const W = cyl1.clientWidth, H = cyl1.clientHeight;
+    const vol = currentT1 * 0.01;
+    const pTop = getPistonTop(H, vol) + 18;
+    const spd = Math.sqrt(currentT1 / 240) * 1.65;
+
+    mols1.forEach(m => {
+      m.x += m.vx * spd;
+      m.y += m.vy * spd;
+      if (m.x < 6) { m.x = 6; m.vx = Math.abs(m.vx); }
+      if (m.x > W - 15) { m.x = W - 15; m.vx = -Math.abs(m.vx); }
+      if (m.y < pTop) { m.y = pTop; m.vy = Math.abs(m.vy); }
+      if (m.y > H - 15) { m.y = H - 15; m.vy = -Math.abs(m.vy); }
+      m.el.style.left = m.x + 'px';
+      m.el.style.top = m.y + 'px';
+    });
+  }
+  requestAnimationFrame(moveMols1);
+}
+moveMols1();
+
+function applyT1() {
+  const V = currentT1 * 0.01; // V/T = 0.01 constant
+  const pTop = getPistonTop(300, V);
+  piston1.style.top = pTop + 'px';
+
+  // Flame scale & cylinder glow
+  const fScale = currentT1 <= 240 ? 0 : 0.45 + ((currentT1 - 240) / 360) * 1.1;
+  flame1.style.setProperty('--fscale', fScale.toFixed(2));
+  flame1.style.opacity = currentT1 <= 240 ? '0' : '1';
+  cyl1.classList.toggle('hot', currentT1 >= 400);
+  cyl1.classList.toggle('cold', currentT1 <= 250);
+
+  document.getElementById('cylLabel1').textContent = `🔥 ${currentT1} K  |  ${V.toFixed(2)} L`;
+  document.getElementById('vertTVal').textContent = `${currentT1} K`;
+  document.getElementById('vertVVal').textContent = `${V.toFixed(2)} L`;
+
+  const pct = (currentT1 / 600) * 92;
+  document.getElementById('vertTFill').style.height = pct + '%';
+  document.getElementById('vertVFill').style.height = pct + '%';
+
+  document.getElementById('vertTArrow').textContent = currentT1 > 300 ? '↑ കൂടി' : currentT1 < 300 ? '↓ കുറഞ്ഞു' : '—';
+  document.getElementById('vertVArrow').textContent = currentT1 > 300 ? '↑ കൂടി' : currentT1 < 300 ? '↓ കുറഞ്ഞു' : '—';
+  document.getElementById('slT1Val').textContent = `${currentT1} K`;
+
+  
+}
+
+function stepT(d) {
+  currentT1 = Math.min(600, Math.max(200, currentT1 + d));
+  document.getElementById('slT1').value = currentT1;
+  applyT1();
+}
+
+document.getElementById('slT1').addEventListener('input', e => {
+  currentT1 = parseInt(e.target.value, 10);
+  applyT1();
+});
+
+function togglePause1() {
+  paused1 = !paused1;
+  const b = document.getElementById('btnPause1');
+  b.textContent = paused1 ? '▶️ Play' : '⏸️ Pause';
+  b.className = 'ctrl-btn pause ' + (paused1 ? 'paused' : '');
+}
+
+function reset1() {
+  currentT1 = 300; paused1 = false;
+  const b = document.getElementById('btnPause1');
+  b.textContent = '⏸️ Pause';
+  b.className = 'ctrl-btn pause';
+  document.getElementById('slT1').value = 300;
+  applyT1();
+}
+applyT1();
+
+/* ==================== SCREEN 2 ==================== */
+let mode = 'T', hideAnswerTemp = false, showCalcPanel = false;
+let s2T1 = 300, s2V1 = 3, s2T2 = 300, s2V2 = 3;
+
+const cylA = document.getElementById('cylA');
+const cylB = document.getElementById('cylB');
+const molsA = [], molsB = [];
+
+for (let i = 0; i < 18; i++) {
+  [[cylA, molsA], [cylB, molsB]].forEach(([c, arr]) => {
+    const d = document.createElement('div');
+    d.className = 'mol';
+    c.appendChild(d);
+    const a = Math.random() * Math.PI * 2;
+    arr.push({
+      el: d,
+      x: 15 + Math.random() * 110,
+      y: 120 + Math.random() * 70,
+      vx: Math.cos(a),
+      vy: Math.sin(a)
+    });
+  });
+}
+
+function moveMols2() {
+  [
+    [molsA, cylA, s2T1, s2V1],
+    [molsB, cylB, s2T2, s2V2]
+  ].forEach(([arr, c, temp, vol]) => {
+    const W = c.clientWidth, H = c.clientHeight;
+    if (W < 20 || H < 20) return;
+    const pTop = getPistonTop(H, vol) + 18;
+    const spd = Math.sqrt(temp / 250) * 1.45;
+    arr.forEach(m => {
+      m.x += m.vx * spd;
+      m.y += m.vy * spd;
+      if (m.x < 5) { m.x = 5; m.vx = Math.abs(m.vx); }
+      if (m.x > W - 14) { m.x = W - 14; m.vx = -Math.abs(m.vx); }
+      if (m.y < pTop) { m.y = pTop; m.vy = Math.abs(m.vy); }
+      if (m.y > H - 14) { m.y = H - 14; m.vy = -Math.abs(m.vy); }
+      m.el.style.left = m.x + 'px';
+      m.el.style.top = m.y + 'px';
+    });
+  });
+  requestAnimationFrame(moveMols2);
+}
+moveMols2();
+
+function toggleCalc() {
+  showCalcPanel = !showCalcPanel;
+  document.getElementById('sideKanakk').classList.toggle('show', showCalcPanel);
+  const btn = document.getElementById('btnViewCalc');
+  btn.classList.toggle('active', showCalcPanel);
+  btn.textContent = showCalcPanel ? '🧮 Hide Kanakk' : '🧮 View Kanakk';
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('modeTBtn').className = 'mode-btn ' + (m === 'T' ? 'active' : '');
+  document.getElementById('modeVBtn').className = 'mode-btn blue ' + (m === 'V' ? 'active' : '');
+  document.getElementById('slT2').disabled = (m !== 'T');
+  document.getElementById('slV2').disabled = (m !== 'V');
+  document.getElementById('sliderT2Box').className = 's2-slider ' + (m !== 'T' ? 'disabled' : '');
+  document.getElementById('sliderV2Box').className = 's2-slider ' + (m !== 'V' ? 'disabled' : '');
+  updateS2();
+}
+
+document.getElementById('slT2').addEventListener('input', () => { if (mode === 'T') updateS2(); });
+document.getElementById('slV2').addEventListener('input', () => { if (mode === 'V') updateS2(); });
+
+function showAnswer() {
+  hideAnswerTemp = true;
+  updateS2();
+  setTimeout(() => { hideAnswerTemp = false; updateS2(); }, 3000);
+}
+
+function updateS2() {
+  s2T1 = parseFloat(document.getElementById('inpT1').value) || 300;
+  s2V1 = parseFloat(document.getElementById('inpV1').value) || 3;
+  const k = s2V1 / s2T1;
+
+  if (mode === 'T') {
+    s2T2 = parseFloat(document.getElementById('slT2').value);
+    s2V2 = k * s2T2;
+    document.getElementById('t2SliderVal').textContent = Math.round(s2T2) + ' K';
+    document.getElementById('v2SliderVal').textContent = s2V2.toFixed(2) + ' L';
+  } else {
+    s2V2 = parseFloat(document.getElementById('slV2').value);
+    s2T2 = s2V2 / k;
+    document.getElementById('v2SliderVal').textContent = s2V2.toFixed(2) + ' L';
+    document.getElementById('t2SliderVal').textContent = Math.round(s2T2) + ' K';
+  }
+
+  const hideT = document.getElementById('chkHideT').checked && !hideAnswerTemp;
+  const hideV = document.getElementById('chkHideV').checked && !hideAnswerTemp;
+
+  document.getElementById('t1Disp').textContent = Math.round(s2T1) + ' K';
+  document.getElementById('v1Disp').textContent = s2V1.toFixed(2) + ' L';
+  document.getElementById('t2Disp').textContent = hideT ? '??? K' : Math.round(s2T2) + ' K';
+  document.getElementById('v2Disp').textContent = hideV ? '??? L' : s2V2.toFixed(2) + ' L';
+
+  document.getElementById('boxT2').className = 'tv-box ' + (hideT ? 'hidden-val' : '');
+  document.getElementById('boxV2').className = 'tv-box ' + (hideV ? 'hidden-val' : '');
+
+  document.getElementById('pistonA').style.top = getPistonTop(215, s2V1) + 'px';
+  document.getElementById('pistonB').style.top = getPistonTop(215, s2V2) + 'px';
+
+  document.getElementById('flameA').style.opacity = s2T1 <= 240 ? '0' : '1';
+  document.getElementById('flameB').style.opacity = s2T2 <= 240 ? '0' : '1';
+  cylA.classList.toggle('hot', s2T1 >= 400);
+  cylB.classList.toggle('hot', s2T2 >= 400);
+
+  document.getElementById('cylALabel').textContent = s2V1.toFixed(2) + ' L';
+  document.getElementById('cylBLabel').textContent = hideV ? '??? L' : s2V2.toFixed(2) + ' L';
+
+  if (mode === 'T') {
+    document.getElementById('calcSteps').innerHTML =
+      `<b>V₁ / T₁ = V₂ / T₂</b><br>` +
+      `${s2V1.toFixed(2)} / ${Math.round(s2T1)} = <b>${k.toFixed(4)}</b><br><br>` +
+      `V₂ = (V₁ × T₂) ÷ T₁<br>` +
+      `V₂ = (${s2V1.toFixed(2)} × ${Math.round(s2T2)}) ÷ ${Math.round(s2T1)}`;
+    document.getElementById('calcFinal').textContent = `V₂ = ${hideV ? '???' : s2V2.toFixed(2) + ' L'}`;
+  } else {
+    document.getElementById('calcSteps').innerHTML =
+      `<b>V₁ / T₁ = V₂ / T₂</b><br>` +
+      `${s2V1.toFixed(2)} / ${Math.round(s2T1)} = <b>${k.toFixed(4)}</b><br><br>` +
+      `T₂ = (V₂ × T₁) ÷ V₁<br>` +
+      `T₂ = (${s2V2.toFixed(2)} × ${Math.round(s2T1)}) ÷ ${s2V1.toFixed(2)}`;
+    document.getElementById('calcFinal').textContent = `T₂ = ${hideT ? '???' : Math.round(s2T2) + ' K'}`;
+  }
+}
+
+function resetS2() {
+  document.getElementById('inpT1').value = 300;
+  document.getElementById('inpV1').value = 3;
+  document.getElementById('slT2').value = 300;
+  document.getElementById('slV2').value = 3;
+  document.getElementById('chkHideT').checked = false;
+  document.getElementById('chkHideV').checked = false;
+  setMode('T');
+  updateS2();
+}
+
+setMode('T');
+</script>
+</body>
+</html>
