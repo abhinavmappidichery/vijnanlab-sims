@@ -441,8 +441,8 @@
 
   {
     "id": "Charles-Law-Lab",
-    "titleML": "ചാൾസ് നിയമം — താപനിലയും വ്യാപ്തവും (Charles's Law)",
-    "titleEN": "Charles's Law — Temperature & Volume Interactive Lab",
+    "titleML": "Charles's Law — Temperature & Volume Interactive Lab",
+    "titleEN": "ചാൾസ് നിയമം — താപനിലയും വ്യാപ്തവും (Charles's Law)",
     "category": "chemistry",
     "badge": "GAS LAWS",
     "icon": "fa-temperature-high",
@@ -482,8 +482,8 @@
 
   {
     "id": "Avogadros-Law-Lab",
-    "titleML": "അവൊഗാഡ്രോ നിയമം — തന്മാത്രകളും വ്യാപ്തവും (Avogadro's Law)",
-    "titleEN": "Avogadro's Law — Moles & Volume Interactive Lab",
+    "titleML": "Avogadro's Law — Moles & Volume Interactive Lab",
+    "titleEN": "അവൊഗാഡ്രോ നിയമം — തന്മാത്രകളും വ്യാപ്തവും (Avogadro's Law)",
     "category": "chemistry",
     "badge": "GAS LAWS",
     "icon": "fa-atom",
