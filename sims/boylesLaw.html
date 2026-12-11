@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Boyle's Law — Clean Classroom Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Noto+Sans+Malayalam:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --ink-soft: #475569;
+    --muted: #64748b;
+    --border: #e2e8f0;
+
+    --brand: #312e81;
+    --brand-mid: #4f46e5;
+    --brand-soft: #eef2ff;
+
+    --vol: #0284c7;
+    --vol-grad: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+
+    --pres: #e11d48;
+    --pres-grad: linear-gradient(180deg, #fb7185 0%, #e11d48 100%);
+
+    --ok: #059669;
+    --warn-bg: #fffbeb;
+    --warn-border: #fde68a;
+    --warn-ink: #92400e;
+
+    --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 10px 28px -8px rgba(15, 23, 42, 0.09);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+
+  body {
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Malayalam', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .screen {
+    flex: 1;
+    min-height: 0;
+    display: none;
+    flex-direction: column;
+  }
+  .screen.show { display: flex; }
+
+  /* ==================== SCREEN 1 ==================== */
+  .s1-main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 16px;
+    padding: 14px 20px 12px;
+    max-width: 1320px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .s1-left {
+    flex: 1.9;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .prop-banner {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 5px solid var(--brand-mid);
+    border-radius: 14px;
+    padding: 9px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .prop-banner .big { font-size: 20px; font-weight: 800; color: var(--brand); white-space: nowrap; }
+  .prop-banner .mid { font-size: 13px; font-weight: 600; color: var(--ink-soft); line-height: 1.35; }
+  .prop-banner .mid b { color: var(--ink); }
+  .prop-badges { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+
+  .const-pill {
+    font-size: 11.5px; font-weight: 800; background: var(--warn-bg); color: var(--warn-ink);
+    border: 1px solid var(--warn-border); padding: 5px 11px; border-radius: 8px; white-space: nowrap;
+  }
+
+  .pv-pill {
+    font-size: 12px; font-weight: 800; background: var(--brand-soft); color: var(--brand-mid);
+    border: 1px solid #c7d2fe; padding: 5px 11px; border-radius: 8px; white-space: nowrap;
+  }
+
+  .bottle-area {
+    flex: 1;
+    min-height: 0;
+    background-color: #ffffff;
+    background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+    background-size: 20px 20px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
+  }
+
+  .room-hint {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.88);
+    color: #f8fafc;
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* GLASS BOTTLE */
+  .bottle-wrap { display: flex; flex-direction: column; align-items: center; }
+  .cap {
+    width: 48px; height: 15px;
+    background: linear-gradient(90deg, #1e1b4b 0%, #4338ca 45%, #1e1b4b 100%);
+    border-radius: 6px 6px 2px 2px;
+    box-shadow: 0 3px 6px rgba(30, 27, 75, 0.25);
+  }
+  .neck {
+    width: 30px; height: 9px;
+    background: linear-gradient(90deg, #cbd5e1 0%, #f8fafc 50%, #cbd5e1 100%);
+    border-left: 2px solid #94a3b8;
+    border-right: 2px solid #94a3b8;
+  }
+  .bottle {
+    position: relative;
+    overflow: hidden;
+    border: 3px solid #38bdf8;
+    background: linear-gradient(135deg, rgba(224, 242, 254, 0.55) 0%, rgba(240, 249, 255, 0.22) 55%, rgba(186, 230, 253, 0.45) 100%);
+    border-radius: 22px;
+    box-shadow: inset 0 0 22px rgba(56, 189, 248, 0.18), 0 12px 24px rgba(15, 23, 42, 0.09);
+    transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+                height 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 0.35s ease,
+                box-shadow 0.35s ease;
+  }
+  .bottle.high-pressure {
+    border-color: #f43f5e;
+    box-shadow: inset 0 0 24px rgba(244, 63, 94, 0.16), 0 0 18px rgba(244, 63, 94, 0.20);
+  }
+  .shine {
+    position: absolute; left: 10px; top: 14px; bottom: 14px; width: 8px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.88) 0%, rgba(255,255,255,0.18) 100%);
+    border-radius: 999px; pointer-events: none; z-index: 2;
+  }
+  .mol {
+    position: absolute; width: 9px; height: 9px; border-radius: 50%;
+    background: radial-gradient(circle at 32% 32%, #fef08a 0%, #f59e0b 60%, #b45309 100%);
+    box-shadow: 0 1px 3px rgba(180, 83, 9, 0.4);
+    will-change: left, top;
+  }
+  .bottle-label {
+    margin-top: 8px; font-size: 12.5px; font-weight: 800;
+    background: #0f172a; color: #ffffff; padding: 4px 14px; border-radius: 999px;
+  }
+
+  /* RIGHT SCALE PANEL (SCREEN 1) */
+  .s1-right { flex: 0.6; min-width: 220px; display: flex; flex-direction: column; min-height: 0; }
+  .vert-panel {
+    flex: 1; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px; padding: 16px; display: flex; flex-direction: column; box-shadow: var(--shadow-md);
+  }
+  .vert-panel h3 { font-size: 13.5px; text-align: center; font-weight: 800; color: var(--ink); margin-bottom: 14px; }
+  .vert-bars { flex: 1; min-height: 0; display: flex; gap: 18px; justify-content: center; }
+  .vert-col { flex: 1; display: flex; flex-direction: column; align-items: center; min-height: 0; }
+  .vert-val { font-size: 14px; font-weight: 800; margin-bottom: 8px; color: var(--ink); }
+  .vert-track {
+    flex: 1; width: 100%; max-width: 48px; background: #f1f5f9; border: 1.5px solid #e2e8f0;
+    border-radius: 14px; overflow: hidden; display: flex; align-items: flex-end; padding: 4px;
+  }
+  .vert-fill { width: 100%; border-radius: 10px; transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+  .vert-fill.v { background: var(--vol-grad); }
+  .vert-fill.p { background: var(--pres-grad); }
+  .vert-lbl { font-size: 12px; font-weight: 700; color: var(--ink-soft); margin-top: 8px; }
+  .vert-arrow { font-size: 12px; font-weight: 800; margin-top: 2px; }
+  .vert-note {
+    font-size: 11px; color: var(--ink-soft); background: #f8fafc; border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px; text-align: center; margin-top: 12px; line-height: 1.5; font-weight: 600;
+  }
+
+  /* BOTTOM CONTROLS */
+  .s1-controls, .s2-controls {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 9px 20px;
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.03);
+  }
+  .ctrl-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .screen-switch {
+    display: flex; gap: 4px; background: #f1f5f9; padding: 4px;
+    border-radius: 10px; border: 1px solid var(--border);
+  }
+  .sw-btn {
+    padding: 6px 13px; border: none; background: transparent; color: var(--ink-soft);
+    border-radius: 7px; font-weight: 700; font-size: 12px; cursor: pointer; transition: 0.15s;
+  }
+  .sw-btn.active { background: var(--brand); color: #ffffff; box-shadow: 0 2px 6px rgba(49, 46, 129, 0.25); }
+
+  .step-btn {
+    padding: 8px 13px; border: 1.5px solid #cbd5e1; background: #ffffff; color: var(--ink);
+    border-radius: 10px; font-weight: 700; font-size: 12.5px; cursor: pointer;
+  }
+  .step-btn.plus { background: var(--brand); color: #ffffff; border-color: var(--brand); }
+  .slider-box {
+    display: flex; align-items: center; gap: 10px; background: #f8fafc;
+    border: 1.5px solid var(--border); border-radius: 10px; padding: 6px 12px; min-width: 270px;
+  }
+  .slider-box label { font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+  .slider-box input { flex: 1; accent-color: var(--brand-mid); cursor: pointer; }
+  .slider-box span {
+    font-size: 12px; font-weight: 800; background: var(--brand); color: #ffffff;
+    padding: 3px 9px; border-radius: 6px; min-width: 62px; text-align: center;
+  }
+  .ctrl-btn {
+    padding: 8px 13px; border: 1.5px solid #cbd5e1; background: #ffffff; color: var(--ink);
+    border-radius: 10px; font-weight: 700; font-size: 12.5px; cursor: pointer;
+  }
+  .ctrl-btn.pause { background: #f59e0b; color: #ffffff; border-color: #d97706; }
+  .ctrl-btn.pause.paused { background: var(--ok); border-color: #047857; }
+
+  /* ==================== SCREEN 2 (COMPACT & CLEAN) ==================== */
+  .s2-main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 20px;
+    max-width: 1320px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  /* SLIM TOP TOOLBAR */
+  .s2-toolbar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 7px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .tb-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .mode-btn {
+    padding: 6px 12px;
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: var(--ink-soft);
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .mode-btn.active { background: var(--vol); color: #ffffff; border-color: var(--vol); }
+  .mode-btn.active.orange { background: var(--pres); border-color: var(--pres); }
+
+  .hide-chip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--warn-ink);
+    cursor: pointer;
+  }
+  .hide-chip input { accent-color: var(--brand); width: 13px; height: 13px; cursor: pointer; }
+
+  .ans-btn {
+    padding: 6px 12px;
+    background: var(--ok);
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .view-calc-btn {
+    padding: 6px 12px;
+    background: var(--brand-soft);
+    color: var(--brand);
+    border: 1.5px solid #c7d2fe;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .view-calc-btn.active {
+    background: var(--brand);
+    color: #ffffff;
+    border-color: var(--brand);
+  }
+
+  /* WORKSPACE: SINGLE UNIFIED BOTTLE BOX + SIDE KANAKK */
+  .s2-workspace {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 14px;
+  }
+
+  .unified-box {
+    flex: 1;
+    min-width: 0;
+    background-color: #ffffff;
+    background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+    background-size: 20px 20px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 14px 20px;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: 36px;
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+  }
+
+  .bottle-col {
+    flex: 1;
+    max-width: 380px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .col-tag {
+    font-size: 11px;
+    font-weight: 800;
+    background: var(--brand);
+    color: #ffffff;
+    padding: 3px 11px;
+    border-radius: 999px;
+  }
+  .col-tag.green { background: var(--ok); }
+
+  .pv-big {
+    display: flex;
+    gap: 10px;
+  }
+
+  .pv-box {
+    background: rgba(255, 255, 255, 0.96);
+    border: 1.5px solid var(--border);
+    border-radius: 11px;
+    padding: 6px 14px;
+    text-align: center;
+    min-width: 104px;
+    box-shadow: var(--shadow-sm);
+  }
+  .pv-box .num { font-size: 17px; font-weight: 800; color: var(--ink); }
+  .pv-box .lbl { font-size: 10.5px; font-weight: 800; color: var(--muted); }
+  .pv-box.hidden-val { background: #fff1f2; border-color: #fda4af; }
+  .pv-box.hidden-val .num { color: var(--pres); }
+
+  .pv-input {
+    width: 62px;
+    margin-top: 3px;
+    text-align: center;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 2px 4px;
+    font-weight: 700;
+    font-size: 12px;
+  }
+
+  .bottle-stage-s2 {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .s2-sliders-wrap {
+    width: 100%;
+    max-width: 340px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .s2-slider {
+    background: rgba(255, 255, 255, 0.96);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 5px 9px;
+  }
+  .s2-slider label {
+    font-size: 11px; font-weight: 700; display: flex; justify-content: space-between; color: var(--ink-soft);
+  }
+  .s2-slider input { width: 100%; accent-color: var(--vol); margin-top: 3px; cursor: pointer; }
+  .s2-slider.disabled { opacity: 0.42; }
+
+  /* SIDE KANAKK PANEL (TOGGLED BY VIEW BUTTON) */
+  .side-kanakk {
+    width: 270px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border: 1.5px solid #c7d2fe;
+    border-radius: 18px;
+    padding: 16px;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+    box-shadow: var(--shadow-md);
+  }
+  .side-kanakk.show { display: flex; }
+
+  .kanakk-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--brand);
+    border-bottom: 1.5px solid var(--brand-soft);
+    padding-bottom: 8px;
+  }
+
+  .kanakk-step {
+    background: var(--brand-soft);
+    border-radius: 11px;
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--brand);
+  }
+
+  .kanakk-ans {
+    background: #ecfdf5;
+    border: 1.5px solid #a7f3d0;
+    border-radius: 11px;
+    padding: 10px 12px;
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #065f46;
+    text-align: center;
+  }
+
+  @media (max-width: 920px) {
+    html, body { overflow: auto; }
+    .app { height: auto; min-height: 100dvh; }
+    .s1-main, .s2-workspace, .unified-box { flex-direction: column; }
+    .side-kanakk { width: 100%; }
+    .slider-box { min-width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ==================== SCREEN 1 ==================== -->
+  <div class="screen show" id="screen1">
+    <div class="s1-main">
+      <div class="s1-left">
+        <div class="prop-banner">
+          <div class="big">P ∝ 1/V</div>
+          <div class="mid">മർദ്ദവും (P) വ്യാപ്തവും (V) <b>വിപരീത അനുപാതത്തിലാണ്</b> — Volume കൂടുമ്പോൾ Pressure കുറയും.</div>
+          <div class="prop-badges">
+            <span class="const-pill">🔒 T = CONSTANT</span>
+            <span class="pv-pill">P × V = 2.0</span>
+          </div>
+        </div>
+
+        <div class="bottle-area">
+      
+          <div class="bottle-wrap" style="margin-top:22px">
+            <div class="cap"></div>
+            <div class="neck"></div>
+            <div class="bottle high-pressure" id="bottle1">
+              <div class="shine"></div>
+            </div>
+            <div class="bottle-label" id="bottleLabel1">🍾 1.00 Litre</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="s1-right">
+        <div class="vert-panel">
+          <h3>📊 Live Vertical Scale</h3>
+          <div class="vert-bars">
+            <div class="vert-col">
+              <div class="vert-val" id="vertVVal">1.00 L</div>
+              <div class="vert-track"><div class="vert-fill v" id="vertVFill" style="height:46%"></div></div>
+              <div class="vert-lbl">Volume (V)</div>
+              <div class="vert-arrow" id="vertVArrow" style="color:var(--vol)">—</div>
+            </div>
+            <div class="vert-col">
+              <div class="vert-val" id="vertPVal">2.00 atm</div>
+              <div class="vert-track"><div class="vert-fill p" id="vertPFill" style="height:92%"></div></div>
+              <div class="vert-lbl">Pressure (P)</div>
+              <div class="vert-arrow" id="vertPArrow" style="color:var(--pres)">—</div>
+            </div>
+          </div>
+          <div class="vert-note">V bar ↑ ഉയരുമ്പോൾ P bar ↓ താഴും<br>തന്മാത്രകളുടെ എണ്ണം (28) മാറില്ല</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="s1-controls">
+      <div class="screen-switch">
+        <button class="sw-btn nav-s1 active" onclick="showScreen(1)">Screen 1</button>
+        <button class="sw-btn nav-s2" onclick="showScreen(2)">Screen 2</button>
+      </div>
+
+      <div class="ctrl-group">
+        <button class="step-btn" onclick="stepV(-0.1)">− 0.1 L</button>
+        <div class="slider-box">
+          <label>Volume (V)</label>
+          <input type="range" id="slV1" min="1" max="2" step="0.05" value="1">
+          <span id="slV1Val">1.00 L</span>
+        </div>
+        <button class="step-btn plus" onclick="stepV(0.1)">+ 0.1 L</button>
+      </div>
+
+      <div class="ctrl-group">
+        <button class="ctrl-btn pause" id="btnPause1" onclick="togglePause1()">⏸️ Pause</button>
+        <button class="ctrl-btn" onclick="reset1()">🔄 Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 2 ==================== -->
+  <div class="screen" id="screen2">
+    <div class="s2-main">
+      <!-- COMPACT TOP BAR -->
+      <div class="s2-toolbar">
+        <div class="tb-group">
+          <button class="mode-btn active" id="modeVBtn" onclick="setMode('V')">V → P</button>
+          <button class="mode-btn orange" id="modePBtn" onclick="setMode('P')">P → V</button>
+        </div>
+
+        <div class="tb-group">
+          <label class="hide-chip"><input type="checkbox" id="chkHideP" onchange="updateS2()"> P₂ Hide</label>
+          <label class="hide-chip"><input type="checkbox" id="chkHideV" onchange="updateS2()"> V₂ Hide</label>
+          <button class="ans-btn" onclick="showAnswer()">👁️ Answer</button>
+          <button class="view-calc-btn" id="btnViewCalc" onclick="toggleCalc()">🧮 View Kanakk</button>
+        </div>
+      </div>
+
+      <!-- UNIFIED 2-BOTTLE BOX + SIDE KANAKK -->
+      <div class="s2-workspace">
+        <div class="unified-box">
+          <!-- BOTTLE A -->
+          <div class="bottle-col">
+            <span class="col-tag">Bottle A (P₁, V₁)</span>
+            <div class="pv-big">
+              <div class="pv-box">
+                <div class="num" id="p1Disp">2.00 atm</div>
+                <div class="lbl">P₁</div>
+                <input class="pv-input" type="number" id="inpP1" value="2" step="0.1" min="0.5" max="4" onchange="updateS2()">
+              </div>
+              <div class="pv-box">
+                <div class="num" id="v1Disp">1.00 L</div>
+                <div class="lbl">V₁</div>
+                <input class="pv-input" type="number" id="inpV1" value="1" step="0.1" min="0.5" max="3" onchange="updateS2()">
+              </div>
+            </div>
+
+            <div class="bottle-stage-s2">
+              <div class="bottle-wrap">
+                <div class="cap"></div>
+                <div class="neck"></div>
+                <div class="bottle" id="bottleA" style="width:140px;height:165px">
+                  <div class="shine"></div>
+                </div>
+                <div class="bottle-label" id="bottleALabel">🍾 1.00 L</div>
+              </div>
+            </div>
+            <div style="height:44px"></div>
+          </div>
+
+          <!-- BOTTLE B -->
+          <div class="bottle-col">
+            <span class="col-tag green">Bottle B (P₂, V₂)</span>
+            <div class="pv-big">
+              <div class="pv-box" id="boxP2">
+                <div class="num" id="p2Disp">2.00 atm</div>
+                <div class="lbl">P₂</div>
+              </div>
+              <div class="pv-box" id="boxV2">
+                <div class="num" id="v2Disp">1.00 L</div>
+                <div class="lbl">V₂</div>
+              </div>
+            </div>
+
+            <div class="bottle-stage-s2">
+              <div class="bottle-wrap">
+                <div class="cap"></div>
+                <div class="neck"></div>
+                <div class="bottle" id="bottleB" style="width:140px;height:165px">
+                  <div class="shine"></div>
+                </div>
+                <div class="bottle-label" id="bottleBLabel">🍾 1.00 L</div>
+              </div>
+            </div>
+
+            <div class="s2-sliders-wrap">
+              <div class="s2-slider" id="sliderV2Box">
+                <label><span>V₂</span><span id="v2SliderVal">1.00 L</span></label>
+                <input type="range" id="slV2" min="0.5" max="3" step="0.1" value="1">
+              </div>
+              <div class="s2-slider disabled" id="sliderP2Box">
+                <label><span>P₂</span><span id="p2SliderVal">2.00 atm</span></label>
+                <input type="range" id="slP2" min="0.5" max="4" step="0.1" value="2" disabled>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SIDE KANAKK (OPENS WHEN VIEW IS CLICKED) -->
+        <div class="side-kanakk" id="sideKanakk">
+          <div class="kanakk-title">🧮 കണക്ക് (Calculation)</div>
+          <div class="kanakk-step" id="calcSteps"></div>
+          <div class="kanakk-ans" id="calcFinal"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="s2-controls">
+      <div class="screen-switch">
+        <button class="sw-btn nav-s1" onclick="showScreen(1)">Screen 1</button>
+        <button class="sw-btn nav-s2 active" onclick="showScreen(2)">Screen 2</button>
+      </div>
+      <span class="const-pill">🔒 T = CONSTANT</span>
+      <button class="ctrl-btn" onclick="resetS2()">🔄 Reset</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function showScreen(n) {
+  document.getElementById('screen1').className = 'screen ' + (n === 1 ? 'show' : '');
+  document.getElementById('screen2').className = 'screen ' + (n === 2 ? 'show' : '');
+  document.querySelectorAll('.nav-s1').forEach(b => b.classList.toggle('active', n === 1));
+  document.querySelectorAll('.nav-s2').forEach(b => b.classList.toggle('active', n === 2));
+}
+
+/* ==================== SCREEN 1 ==================== */
+let targetV1 = 1.0, currentV1 = 1.0, paused1 = false;
+const bottle1 = document.getElementById('bottle1');
+const mols1 = [];
+
+for (let i = 0; i < 28; i++) {
+  const d = document.createElement('div');
+  d.className = 'mol';
+  bottle1.appendChild(d);
+  const angle = Math.random() * Math.PI * 2;
+  const speed = 1.4 + Math.random() * 0.7;
+  mols1.push({
+    el: d,
+    x: 16 + Math.random() * 140,
+    y: 16 + Math.random() * 200,
+    vx: Math.cos(angle) * speed,
+    vy: Math.sin(angle) * speed
+  });
+}
+
+function moveMols1() {
+  if (!paused1) {
+    const W = bottle1.clientWidth, H = bottle1.clientHeight;
+    mols1.forEach(m => {
+      m.x += m.vx;
+      m.y += m.vy;
+      if (m.x < 4) { m.x = 4; m.vx = Math.abs(m.vx); }
+      if (m.x > W - 13) { m.x = W - 13; m.vx = -Math.abs(m.vx); }
+      if (m.y < 4) { m.y = 4; m.vy = Math.abs(m.vy); }
+      if (m.y > H - 13) { m.y = H - 13; m.vy = -Math.abs(m.vy); }
+      m.el.style.left = m.x + 'px';
+      m.el.style.top = m.y + 'px';
+    });
+  }
+  requestAnimationFrame(moveMols1);
+}
+moveMols1();
+
+function applyV1() {
+  const P = 2.0 / currentV1;
+  const w = 185 + (currentV1 - 1) * 145;
+  const h = 235 + (currentV1 - 1) * 75;
+  bottle1.style.width = w + 'px';
+  bottle1.style.height = h + 'px';
+  bottle1.classList.toggle('high-pressure', P >= 1.55);
+
+  document.getElementById('bottleLabel1').textContent = '🍾 ' + currentV1.toFixed(2) + ' Litre';
+  document.getElementById('vertVVal').textContent = currentV1.toFixed(2) + ' L';
+  document.getElementById('vertPVal').textContent = P.toFixed(2) + ' atm';
+  document.getElementById('vertVFill').style.height = (currentV1 / 2 * 92) + '%';
+  document.getElementById('vertPFill').style.height = (P / 2 * 92) + '%';
+  document.getElementById('vertVArrow').textContent = currentV1 > 1.02 ? '↑ കൂടി' : '—';
+  document.getElementById('vertPArrow').textContent = currentV1 > 1.02 ? '↓ കുറഞ്ഞു' : '—';
+  document.getElementById('slV1Val').textContent = currentV1.toFixed(2) + ' L';
+
+
+}
+
+function stepV(d) {
+  targetV1 = Math.min(2, Math.max(1, Math.round((targetV1 + d) * 100) / 100));
+  currentV1 = targetV1;
+  document.getElementById('slV1').value = targetV1;
+  applyV1();
+}
+
+document.getElementById('slV1').addEventListener('input', e => {
+  currentV1 = parseFloat(e.target.value);
+  targetV1 = currentV1;
+  applyV1();
+});
+
+function togglePause1() {
+  paused1 = !paused1;
+  const b = document.getElementById('btnPause1');
+  b.textContent = paused1 ? '▶️ Play' : '⏸️ Pause';
+  b.className = 'ctrl-btn pause ' + (paused1 ? 'paused' : '');
+}
+
+function reset1() {
+  currentV1 = 1; targetV1 = 1; paused1 = false;
+  const b = document.getElementById('btnPause1');
+  b.textContent = '⏸️ Pause';
+  b.className = 'ctrl-btn pause';
+  document.getElementById('slV1').value = 1;
+  applyV1();
+}
+applyV1();
+
+/* ==================== SCREEN 2 ==================== */
+let mode = 'V', hideAnswerTemp = false, showCalcPanel = false;
+const bottleA = document.getElementById('bottleA');
+const bottleB = document.getElementById('bottleB');
+const molsA = [], molsB = [];
+
+for (let i = 0; i < 24; i++) {
+  [[bottleA, molsA], [bottleB, molsB]].forEach(([bot, arr]) => {
+    const d = document.createElement('div');
+    d.className = 'mol';
+    bot.appendChild(d);
+    const a = Math.random() * Math.PI * 2;
+    const s = 1.2 + Math.random() * 0.6;
+    arr.push({
+      el: d,
+      x: 15 + Math.random() * 90,
+      y: 15 + Math.random() * 120,
+      vx: Math.cos(a) * s,
+      vy: Math.sin(a) * s
+    });
+  });
+}
+
+function moveMols2() {
+  [[molsA, bottleA], [molsB, bottleB]].forEach(([arr, bot]) => {
+    const W = bot.clientWidth, H = bot.clientHeight;
+    if (W < 20 || H < 20) return;
+    arr.forEach(m => {
+      m.x += m.vx;
+      m.y += m.vy;
+      if (m.x < 4) { m.x = 4; m.vx = Math.abs(m.vx); }
+      if (m.x > W - 13) { m.x = W - 13; m.vx = -Math.abs(m.vx); }
+      if (m.y < 4) { m.y = 4; m.vy = Math.abs(m.vy); }
+      if (m.y > H - 13) { m.y = H - 13; m.vy = -Math.abs(m.vy); }
+      m.el.style.left = m.x + 'px';
+      m.el.style.top = m.y + 'px';
+    });
+  });
+  requestAnimationFrame(moveMols2);
+}
+moveMols2();
+
+function toggleCalc() {
+  showCalcPanel = !showCalcPanel;
+  document.getElementById('sideKanakk').classList.toggle('show', showCalcPanel);
+  const btn = document.getElementById('btnViewCalc');
+  btn.classList.toggle('active', showCalcPanel);
+  btn.textContent = showCalcPanel ? '🧮 Hide Kanakk' : '🧮 View Kanakk';
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('modeVBtn').className = 'mode-btn ' + (m === 'V' ? 'active' : '');
+  document.getElementById('modePBtn').className = 'mode-btn orange ' + (m === 'P' ? 'active' : '');
+  document.getElementById('slV2').disabled = (m !== 'V');
+  document.getElementById('slP2').disabled = (m !== 'P');
+  document.getElementById('sliderV2Box').className = 's2-slider ' + (m !== 'V' ? 'disabled' : '');
+  document.getElementById('sliderP2Box').className = 's2-slider ' + (m !== 'P' ? 'disabled' : '');
+  updateS2();
+}
+
+document.getElementById('slV2').addEventListener('input', () => { if (mode === 'V') updateS2(); });
+document.getElementById('slP2').addEventListener('input', () => { if (mode === 'P') updateS2(); });
+
+function showAnswer() {
+  hideAnswerTemp = true;
+  updateS2();
+  setTimeout(() => { hideAnswerTemp = false; updateS2(); }, 3000);
+}
+
+function updateS2() {
+  const P1 = parseFloat(document.getElementById('inpP1').value) || 2;
+  const V1 = parseFloat(document.getElementById('inpV1').value) || 1;
+  const constant = P1 * V1;
+  let V2, P2;
+
+  if (mode === 'V') {
+    V2 = parseFloat(document.getElementById('slV2').value);
+    P2 = constant / V2;
+    document.getElementById('p2SliderVal').textContent = P2.toFixed(2) + ' atm';
+    document.getElementById('v2SliderVal').textContent = V2.toFixed(2) + ' L';
+  } else {
+    P2 = parseFloat(document.getElementById('slP2').value);
+    V2 = constant / P2;
+    document.getElementById('v2SliderVal').textContent = V2.toFixed(2) + ' L';
+    document.getElementById('p2SliderVal').textContent = P2.toFixed(2) + ' atm';
+  }
+
+  const hideP = document.getElementById('chkHideP').checked && !hideAnswerTemp;
+  const hideV = document.getElementById('chkHideV').checked && !hideAnswerTemp;
+
+  document.getElementById('p1Disp').textContent = P1.toFixed(2) + ' atm';
+  document.getElementById('v1Disp').textContent = V1.toFixed(2) + ' L';
+  document.getElementById('p2Disp').textContent = hideP ? '??? atm' : P2.toFixed(2) + ' atm';
+  document.getElementById('v2Disp').textContent = hideV ? '??? L' : V2.toFixed(2) + ' L';
+
+  document.getElementById('boxP2').className = 'pv-box ' + (hideP ? 'hidden-val' : '');
+  document.getElementById('boxV2').className = 'pv-box ' + (hideV ? 'hidden-val' : '');
+
+  const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
+  const wA = clamp(115 + (V1 - 0.5) * 40, 100, 215);
+  const hA = clamp(140 + (V1 - 0.5) * 26, 125, 205);
+  const wB = clamp(115 + (V2 - 0.5) * 40, 100, 215);
+  const hB = clamp(140 + (V2 - 0.5) * 26, 125, 205);
+
+  bottleA.style.width = wA + 'px';
+  bottleA.style.height = hA + 'px';
+  bottleB.style.width = wB + 'px';
+  bottleB.style.height = hB + 'px';
+
+  bottleA.classList.toggle('high-pressure', P1 >= 1.8);
+  bottleB.classList.toggle('high-pressure', P2 >= 1.8);
+
+  document.getElementById('bottleALabel').textContent = '🍾 ' + V1.toFixed(2) + ' L';
+  document.getElementById('bottleBLabel').textContent = '🍾 ' + (hideV ? '??? L' : V2.toFixed(2) + ' L');
+
+  if (mode === 'V') {
+    document.getElementById('calcSteps').innerHTML =
+      `<b>P₁ × V₁ = P₂ × V₂</b><br>` +
+      `${P1.toFixed(2)} × ${V1.toFixed(2)} = <b>${constant.toFixed(2)}</b><br><br>` +
+      `P₂ = (P₁ × V₁) ÷ V₂<br>` +
+      `P₂ = ${constant.toFixed(2)} ÷ ${V2.toFixed(2)}`;
+    document.getElementById('calcFinal').textContent = `P₂ = ${hideP ? '???' : P2.toFixed(2) + ' atm'}`;
+  } else {
+    document.getElementById('calcSteps').innerHTML =
+      `<b>P₁ × V₁ = P₂ × V₂</b><br>` +
+      `${P1.toFixed(2)} × ${V1.toFixed(2)} = <b>${constant.toFixed(2)}</b><br><br>` +
+      `V₂ = (P₁ × V₁) ÷ P₂<br>` +
+      `V₂ = ${constant.toFixed(2)} ÷ ${P2.toFixed(2)}`;
+    document.getElementById('calcFinal').textContent = `V₂ = ${hideV ? '???' : V2.toFixed(2) + ' L'}`;
+  }
+}
+
+function resetS2() {
+  document.getElementById('inpP1').value = 2;
+  document.getElementById('inpV1').value = 1;
+  document.getElementById('slV2').value = 1;
+  document.getElementById('slP2').value = 2;
+  document.getElementById('chkHideP').checked = false;
+  document.getElementById('chkHideV').checked = false;
+  setMode('V');
+  updateS2();
+}
+
+setMode('V');
+</script>
+</body>
+</html>
