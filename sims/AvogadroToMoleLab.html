@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avogadro's Law to Mole & STP — Classroom Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Noto+Sans+Malayalam:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --ink-soft: #475569;
+    --muted: #64748b;
+    --border: #e2e8f0;
+
+    --brand: #312e81;
+    --brand-mid: #4f46e5;
+    --brand-soft: #eef2ff;
+
+    --vol: #0284c7;
+    --vol-grad: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+    --ok: #059669;
+    --ok-soft: #ecfdf5;
+    --danger: #e11d48;
+    --danger-soft: #fff1f2;
+
+    --warn-bg: #fffbeb;
+    --warn-border: #fde68a;
+    --warn-ink: #92400e;
+
+    --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 10px 28px -8px rgba(15, 23, 42, 0.09);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+
+  body {
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Malayalam', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+  .screen { flex: 1; min-height: 0; display: none; flex-direction: column; }
+  .screen.show { display: flex; }
+
+  .main-wrap {
+    flex: 1; min-height: 0; display: flex; gap: 16px;
+    padding: 12px 20px; max-width: 1320px; width: 100%; margin: 0 auto;
+  }
+
+  .left-col { flex: 1.75; display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; }
+  .right-col { flex: 0.95; min-width: 280px; display: flex; flex-direction: column; min-height: 0; }
+
+  .prop-banner {
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 5px solid var(--brand-mid); border-radius: 14px;
+    padding: 9px 16px; display: flex; align-items: center; justify-content: space-between;
+    gap: 14px; box-shadow: var(--shadow-sm);
+  }
+  .prop-banner .big { font-size: 19px; font-weight: 800; color: var(--brand); white-space: nowrap; }
+  .prop-banner .mid { font-size: 12.5px; font-weight: 600; color: var(--ink-soft); line-height: 1.35; }
+  .prop-banner .mid b { color: var(--ink); }
+
+  .const-pill {
+    font-size: 11.5px; font-weight: 800; background: var(--warn-bg); color: var(--warn-ink);
+    border: 1px solid var(--warn-border); padding: 5px 11px; border-radius: 8px; white-space: nowrap;
+  }
+
+  .stage-area {
+    flex: 1; min-height: 0;
+    background-color: #ffffff;
+    background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+    background-size: 20px 20px;
+    border: 1px solid var(--border); border-radius: 18px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: relative; overflow: hidden; box-shadow: var(--shadow-md); padding: 16px;
+  }
+
+  .stage-hint {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.9); color: #f8fafc;
+    padding: 6px 16px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; z-index: 5;
+  }
+
+  .side-panel {
+    flex: 1; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px; padding: 15px 16px; display: flex; flex-direction: column;
+    gap: 12px; box-shadow: var(--shadow-md); overflow-y: auto;
+  }
+  .side-panel h3 {
+    font-size: 13.5px; font-weight: 800; color: var(--ink); text-align: center;
+    border-bottom: 1.5px solid #f1f5f9; padding-bottom: 8px;
+  }
+
+  /* ==================== SCREEN 1: SIMPLE AVOGADRO ==================== */
+  .s1-chamber {
+    position: relative;
+    border: 3px solid var(--ok);
+    border-radius: 22px;
+    background: linear-gradient(135deg, rgba(209, 250, 229, 0.55), rgba(236, 253, 245, 0.25));
+    box-shadow: inset 0 0 22px rgba(16, 185, 129, 0.16), 0 12px 24px rgba(15, 23, 42, 0.08);
+    overflow: hidden;
+    transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1), height 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    margin-top: 22px;
+  }
+
+  .mol-s1 {
+    position: absolute; width: 12px; height: 12px; border-radius: 50%;
+    background: radial-gradient(circle at 32% 32%, #fef08a, #f59e0b 60%, #b45309);
+    box-shadow: 0 2px 4px rgba(180, 83, 9, 0.4);
+    will-change: left, top;
+  }
+
+  .pill-label {
+    margin-top: 10px; font-size: 13px; font-weight: 800;
+    background: #0f172a; color: #ffffff; padding: 5px 16px; border-radius: 999px;
+  }
+
+  .kanakk-box {
+    background: var(--brand-soft); border: 1.5px solid #c7d2fe;
+    border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.65; color: var(--brand);
+  }
+  .kanakk-ans {
+    background: var(--ok-soft); border: 1.5px solid #a7f3d0;
+    border-radius: 12px; padding: 10px 12px; font-size: 15px; font-weight: 800;
+    color: #065f46; text-align: center;
+  }
+
+  /* ==================== SCREEN 2: KURE DOTS -> MOLE REWRITE ==================== */
+  .s2-chamber {
+    width: 310px; height: 245px;
+    border: 3px solid var(--brand-mid);
+    border-radius: 20px;
+    background: linear-gradient(135deg, #eef2ff 0%, #ffffff 60%, #e0e7ff 100%);
+    position: relative; overflow: hidden;
+    box-shadow: inset 0 0 22px rgba(79, 70, 229, 0.12), 0 12px 26px rgba(15, 23, 42, 0.09);
+    margin-top: 24px;
+    display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 14px; padding: 18px;
+    transition: border-color 0.35s;
+  }
+  .s2-chamber.crowded { border-color: var(--danger); background: linear-gradient(135deg, #fff1f2 0%, #ffffff 60%, #ffe4e6 100%); }
+  .s2-chamber.moled { border-color: var(--ok); background: linear-gradient(135deg, #ecfdf5 0%, #ffffff 60%, #d1fae5 100%); }
+
+  .tiny-dot {
+    position: absolute; width: 4.5px; height: 4.5px; border-radius: 50%;
+    background: #ea580c; opacity: 0.85; will-change: left, top;
+  }
+
+  .mole-packet {
+    background: linear-gradient(135deg, #059669, #10b981);
+    color: #ffffff; border: 2px solid #047857;
+    border-radius: 14px; padding: 14px 18px; text-align: center;
+    box-shadow: 0 8px 18px rgba(5, 150, 105, 0.28);
+    animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    z-index: 4;
+  }
+  .mole-packet .m-big { font-size: 18px; font-weight: 900; }
+  .mole-packet .m-sub { font-size: 10.5px; opacity: 0.92; margin-top: 2px; font-weight: 600; }
+
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.45); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  .messy-math {
+    background: var(--danger-soft); border: 1.5px solid #fda4af;
+    border-radius: 12px; padding: 11px 12px; font-size: 11.5px;
+    line-height: 1.55; color: #9f1239; word-break: break-all; font-family: monospace;
+  }
+  .strike-old {
+    text-decoration: line-through; opacity: 0.55; font-size: 10.5px; display: block; margin-bottom: 6px;
+  }
+  .clean-rewrite {
+    background: var(--ok-soft); border: 2px solid #34d399;
+    border-radius: 12px; padding: 12px 14px; font-size: 13.5px;
+    line-height: 1.65; color: #065f46; font-weight: 700;
+    animation: popIn 0.35s ease;
+  }
+
+  .action-stack { display: flex; flex-direction: column; gap: 8px; }
+  .big-action-btn {
+    padding: 10px 14px; border-radius: 11px; border: 1.5px solid #cbd5e1;
+    background: #f8fafc; color: var(--ink); font-weight: 800; font-size: 12.5px;
+    cursor: pointer; transition: 0.15s; text-align: center;
+  }
+  .big-action-btn.red { background: var(--danger); color: #fff; border-color: var(--danger); }
+  .big-action-btn.green { background: var(--ok); color: #fff; border-color: var(--ok); }
+  .big-action-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* ==================== SCREEN 3: STP 1L BOTTLES ==================== */
+  .s3-toolbar {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 7px 14px; display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap; box-shadow: var(--shadow-sm);
+  }
+  .tb-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  .hide-chip {
+    display: flex; align-items: center; gap: 5px; background: var(--warn-bg);
+    border: 1px solid var(--warn-border); border-radius: 8px; padding: 5px 9px;
+    font-size: 12px; font-weight: 700; color: var(--warn-ink); cursor: pointer;
+  }
+  .hide-chip input { accent-color: var(--brand); width: 13px; height: 13px; }
+
+  .ans-btn {
+    padding: 6px 12px; background: var(--ok); color: #fff; border: none;
+    border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer;
+  }
+  .view-calc-btn {
+    padding: 6px 12px; background: var(--brand-soft); color: var(--brand);
+    border: 1.5px solid #c7d2fe; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer;
+  }
+  .view-calc-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+
+  .s3-workspace { flex: 1; min-height: 0; display: flex; gap: 14px; }
+
+  .bottles-stage {
+    flex: 1; min-width: 0;
+    background-color: #ffffff;
+    background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+    background-size: 20px 20px;
+    border: 1px solid var(--border); border-radius: 18px;
+    padding: 16px 20px; display: flex; flex-direction: column;
+    align-items: center; justify-content: space-between; gap: 12px;
+    box-shadow: var(--shadow-md); overflow-y: auto;
+  }
+
+  .s3-readouts { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .val-card {
+    background: #ffffff; border: 1.5px solid var(--border); border-radius: 12px;
+    padding: 8px 18px; text-align: center; min-width: 135px; box-shadow: var(--shadow-sm);
+  }
+  .val-card .num { font-size: 20px; font-weight: 800; color: var(--ink); }
+  .val-card .lbl { font-size: 11px; font-weight: 800; color: var(--muted); }
+  .val-card.hidden-val { background: var(--danger-soft); border-color: #fda4af; }
+  .val-card.hidden-val .num { color: var(--danger); }
+
+  .bottle-rack {
+    display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; align-content: center;
+    max-width: 720px; width: 100%; flex: 1;
+  }
+
+  /* MINI 1-LITRE WATER BOTTLE */
+  .mini-bottle {
+    display: flex; flex-direction: column; align-items: center;
+    animation: popIn 0.25s ease backwards;
+  }
+  .mb-cap { width: 14px; height: 5px; background: #1d4ed8; border-radius: 2px 2px 0 0; }
+  .mb-body {
+    width: 30px; height: 42px; border: 2px solid #0284c7; border-radius: 6px;
+    background: #f0f9ff; position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .mb-fill {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(180deg, #38bdf8, #0284c7);
+    opacity: 0.78;
+  }
+  .mb-txt { position: relative; z-index: 2; font-size: 9px; font-weight: 800; color: #0f172a; }
+
+  .side-kanakk {
+    width: 270px; flex-shrink: 0; background: var(--surface);
+    border: 1.5px solid #c7d2fe; border-radius: 18px; padding: 16px;
+    display: none; flex-direction: column; justify-content: center; gap: 14px;
+    box-shadow: var(--shadow-md);
+  }
+  .side-kanakk.show { display: flex; }
+
+  /* BOTTOM CONTROLS */
+  .bottom-controls {
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: 9px 20px; display: flex; gap: 10px; justify-content: space-between;
+    align-items: center; flex-wrap: wrap; box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.03);
+  }
+  .screen-switch {
+    display: flex; gap: 4px; background: #f1f5f9; padding: 4px;
+    border-radius: 10px; border: 1px solid var(--border);
+  }
+  .sw-btn {
+    padding: 6px 13px; border: none; background: transparent; color: var(--ink-soft);
+    border-radius: 7px; font-weight: 700; font-size: 12px; cursor: pointer;
+  }
+  .sw-btn.active { background: var(--brand); color: #ffffff; box-shadow: 0 2px 6px rgba(49, 46, 129, 0.25); }
+
+  .ctrl-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .ctrl-btn {
+    padding: 8px 13px; border: 1.5px solid #cbd5e1; background: #ffffff; color: var(--ink);
+    border-radius: 10px; font-weight: 700; font-size: 12.5px; cursor: pointer; transition: 0.15s;
+  }
+  .ctrl-btn.primary { background: var(--brand); color: #ffffff; border-color: var(--brand); }
+  .ctrl-btn.green { background: var(--ok); color: #ffffff; border-color: var(--ok); }
+
+  .slider-box {
+    display: flex; align-items: center; gap: 10px; background: #f8fafc;
+    border: 1.5px solid var(--border); border-radius: 10px; padding: 6px 12px; min-width: 260px;
+  }
+  .slider-box label { font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .slider-box input { flex: 1; accent-color: var(--brand-mid); cursor: pointer; }
+  .slider-box span {
+    font-size: 12px; font-weight: 800; background: var(--brand); color: #ffffff;
+    padding: 3px 9px; border-radius: 6px; min-width: 62px; text-align: center;
+  }
+
+  @media (max-width: 920px) {
+    html, body { overflow: auto; }
+    .app { height: auto; min-height: 100dvh; }
+    .main-wrap, .s3-workspace { flex-direction: column; }
+    .side-kanakk { width: 100%; }
+  }
+
+  /* ==================== SCREEN 4: ATOM VS MOLECULE ==================== */
+  .s4-stage {
+    display: flex; flex-wrap: wrap; gap: 14px; justify-content: center;
+    align-content: center; width: 100%; max-width: 520px; margin-top: 24px;
+  }
+  .particle-unit {
+    display: flex; align-items: center; justify-content: center; gap: 2px;
+    background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 12px;
+    padding: 8px 10px; box-shadow: var(--shadow-sm);
+    animation: popIn 0.28s ease backwards;
+  }
+  .atom-ball {
+    border-radius: 50%; display: grid; place-items: center;
+    font-size: 9px; font-weight: 800; color: #fff;
+    box-shadow: inset -2px -2px 4px rgba(0,0,0,0.2);
+  }
+  .atom-H { width: 18px; height: 18px; background: #3b82f6; }
+  .atom-O { width: 24px; height: 24px; background: #ef4444; }
+  .atom-C { width: 22px; height: 22px; background: #334155; }
+  .s4-stat-grid { display: flex; flex-direction: column; gap: 8px; }
+  .s4-stat {
+    background: #f8fafc; border: 1.5px solid var(--border);
+    border-radius: 11px; padding: 9px 12px; font-size: 12.5px; font-weight: 700;
+  }
+  .s4-stat b { color: var(--brand); font-size: 14px; }
+
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ==================== SCREEN 1: SIMPLE AVOGADRO + SAMPLE KANAKK ==================== -->
+  <div class="screen show" id="screen1">
+    <div class="main-wrap">
+      <div class="left-col">
+        <div class="prop-banner" style="border-left-color: var(--ok);">
+          <div class="big" style="color:var(--ok);">V ∝ N</div>
+          <div class="mid">ആദ്യം ചെറിയ എണ്ണം തന്മാത്രകൾ കൂട്ടി നോക്കാം — എണ്ണം ഇരട്ടിയാകുമ്പോൾ വ്യാപ്തവും ഇരട്ടിയാകുന്നു!</div>
+          <span class="const-pill">🔒 P, T = CONSTANT</span>
+        </div>
+
+        <div class="stage-area">
+          <div class="stage-hint" id="s1Hint">2 തന്മാത്രകൾ = 1 L എന്ന കണക്കിൽ എളുപ്പത്തിൽ എണ്ണി നോക്കാം</div>
+          <div class="s1-chamber" id="s1Chamber" style="width:180px;height:160px"></div>
+          <div class="pill-label" id="s1Label">തന്മാത്രകൾ (N) = 4 &nbsp;|&nbsp; Volume (V) = 2.0 L</div>
+        </div>
+      </div>
+
+      <div class="right-col">
+        <div class="side-panel">
+          <h3>🧮 Sample Kanakk (ചെറിയ എണ്ണം)</h3>
+          <div class="kanakk-box" id="s1Kanakk"></div>
+          <div class="kanakk-ans" id="s1Ans">V = 2.0 L</div>
+          <div style="font-size:12px; color:var(--ink-soft); line-height:1.55; background:#f8fafc; padding:10px; border-radius:10px; border:1px solid var(--border);">
+            💡 <b>ശ്രദ്ധിക്കുക:</b> ഇവിടെ 2, 4, 6 എന്നിങ്ങനെ ചെറിയ എണ്ണം ആയതുകൊണ്ട് എളുപ്പത്തിൽ കണക്ക് കൂട്ടാൻ കഴിഞ്ഞു. ഇനി <b>Screen 2</b>-ൽ യഥാർത്ഥ വാതകത്തിൽ എന്ത് സംഭവിക്കുന്നു എന്ന് നോക്കാം!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-controls">
+      <div class="screen-switch">
+        <button class="sw-btn nav-s1 active" onclick="showScreen(1)">Screen 1</button>
+        <button class="sw-btn nav-s2" onclick="showScreen(2)">Screen 2</button>
+        <button class="sw-btn nav-s3" onclick="showScreen(3)">Screen 3</button>
+        <button class="sw-btn nav-s4" onclick="showScreen(4)">Screen 4</button>
+      </div>
+
+      <div class="ctrl-group">
+        <button class="ctrl-btn" onclick="stepS1(-2)">− 2 തന്മാത്രകൾ</button>
+        <div class="slider-box">
+          <label>തന്മാത്രകൾ (N)</label>
+          <input type="range" id="slS1" min="2" max="16" step="2" value="4">
+          <span id="slS1Val">4 എണ്ണം</span>
+        </div>
+        <button class="ctrl-btn green" onclick="stepS1(2)">+ 2 തന്മാത്രകൾ</button>
+      </div>
+
+      <button class="ctrl-btn" onclick="resetS1()">🔄 Reset</button>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 2: KURE DOTS -> CONVERT TO MOLE ==================== -->
+  <div class="screen" id="screen2">
+    <div class="main-wrap">
+      <div class="left-col">
+        <div class="prop-banner">
+          <div class="big">എന്തിനാണ് Mole?</div>
+          <div class="mid">യഥാർത്ഥ വാതകത്തിൽ കോടിക്കണക്കിന് Dots ഉണ്ട്! അവയെല്ലാം ചേർത്ത് <b>'1 Mole'</b> എന്ന് മാറ്റി എഴുതാം.</div>
+          <span class="const-pill">6.022 × 10²³ = 1 mol</span>
+        </div>
+
+        <div class="stage-area">
+          <div class="stage-hint" id="s2Hint">യഥാർത്ഥ വാതകത്തിലെ എണ്ണം കാണൂ!</div>
+          <div class="s2-chamber" id="s2Chamber"></div>
+          <div class="pill-label" id="s2Label">ഇപ്പോൾ: 10 തന്മാത്രകൾ മാത്രം</div>
+        </div>
+      </div>
+
+      <div class="right-col">
+        <div class="side-panel">
+          <div class="action-stack">
+            <button class="big-action-btn red" id="btnAddDots" onclick="setS2Phase(1)"> യഥാർത്ഥ വാതകത്തിലെ എണ്ണം (Real Gas)</button>
+            <button class="big-action-btn green" id="btnMakeMole" onclick="setS2Phase(2)" disabled>Dots ചേർത്ത് 'Mole' ആക്കുന്നു </button>
+          </div>
+
+          <div id="s2MathArea">
+            <div class="kanakk-box">
+              യഥാർത്ഥ വാതകത്തിലെ എണ്ണം ചേർത്തു നോക്കൂ!
+            </div>
+          </div>
+
+          <div id="s2MoleControls" style="display:none; flex-direction:column; gap:6px; margin-top:auto;">
+            <div style="font-size:12px; font-weight:700; color:var(--ink-soft);">ഇനി Mole മാറ്റി കണക്ക് എത്ര എളുപ്പമാണെന്ന് നോക്കൂ:</div>
+            <div class="ctrl-group">
+              <button class="ctrl-btn" id="btnS2M1" onclick="setS2Moles(1)">1 mol</button>
+              <button class="ctrl-btn primary" id="btnS2M2" onclick="setS2Moles(2)">2 mol</button>
+              <button class="ctrl-btn" id="btnS2M3" onclick="setS2Moles(3)">3 mol</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-controls">
+      <div class="screen-switch">
+        <button class="sw-btn nav-s1" onclick="showScreen(1)">Screen 1</button>
+        <button class="sw-btn nav-s2 active" onclick="showScreen(2)">Screen 2</button>
+        <button class="sw-btn nav-s3" onclick="showScreen(3)">Screen 3</button>
+        <button class="sw-btn nav-s4" onclick="showScreen(4)">Screen 4</button>
+      </div>
+      <span class="const-pill">6.022 × 10²³ dots ➔ 1 Mole</span>
+      <button class="ctrl-btn" onclick="setS2Phase(0)">🔄 Reset</button>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 3: STP 1L BOTTLES (n <-> V) ==================== -->
+  <div class="screen" id="screen3">
+    <div style="flex:1; min-height:0; display:flex; flex-direction:column; gap:10px; padding:10px 20px; max-width:1320px; width:100%; margin:0 auto;">
+      <div class="s3-toolbar">
+        <div class="tb-group">
+          <span class="const-pill">🔒 STP: 273 K (0°C), 1 atm</span>
+          <span style="font-size:12.5px; font-weight:800; color:var(--brand);">1 Mole = 22.4 കുപ്പികൾ (22.4 L)</span>
+        </div>
+
+        <div class="tb-group">
+          <label class="hide-chip"><input type="checkbox" id="chkHideN" onchange="renderS3()"> n Hide</label>
+          <label class="hide-chip"><input type="checkbox" id="chkHideV" onchange="renderS3()"> V Hide</label>
+          <button class="ans-btn" onclick="showS3Ans()">👁️ Answer</button>
+          <button class="view-calc-btn" id="btnS3Calc" onclick="toggleS3Calc()">🧮 View Kanakk</button>
+        </div>
+      </div>
+
+      <div class="s3-workspace">
+        <div class="bottles-stage">
+          <div class="s3-readouts">
+            <div class="val-card" id="cardS3N">
+              <div class="num" id="s3NDisp">1.00 mol</div>
+              <div class="lbl">Moles (n)</div>
+            </div>
+            <div class="val-card" id="cardS3V">
+              <div class="num" id="s3VDisp">22.4 L</div>
+              <div class="lbl">Volume at STP (V)</div>
+            </div>
+            <div class="val-card">
+              <div class="num" id="s3BDisp" style="color:var(--vol);">22 + 0.4</div>
+              <div class="lbl">1 Litre കുപ്പികൾ</div>
+            </div>
+          </div>
+
+          <div class="bottle-rack" id="bottleRack"></div>
+
+          <div style="font-size:12px; font-weight:700; color:var(--ink-soft);">
+            👆 ഓരോ നീല കുപ്പിയും <b>1 Litre</b> ആണ്. Moles (n) മാറ്റുമ്പോൾ കുപ്പികളുടെ എണ്ണം മാറുന്നത് കാണൂ!
+          </div>
+        </div>
+
+        <!-- SIDE KANAKK -->
+        <div class="side-kanakk" id="sideKanakk3">
+          <div style="font-size:13px; font-weight:800; color:var(--brand); border-bottom:1.5px solid var(--brand-soft); padding-bottom:8px;">🧮 STP കണക്ക്</div>
+          <div class="kanakk-box" id="s3CalcSteps"></div>
+          <div class="kanakk-ans" id="s3CalcFinal"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-controls">
+      <div class="screen-switch">
+        <button class="sw-btn nav-s1" onclick="showScreen(1)">Screen 1</button>
+        <button class="sw-btn nav-s2" onclick="showScreen(2)">Screen 2</button>
+        <button class="sw-btn nav-s3 active" onclick="showScreen(3)">Screen 3</button>
+        <button class="sw-btn nav-s4" onclick="showScreen(4)">Screen 4</button>
+      </div>
+
+      <div class="ctrl-group">
+        <button class="ctrl-btn" id="btnS3_0.5" onclick="setS3N(0.5)">0.5 mol</button>
+        <button class="ctrl-btn primary" id="btnS3_1" onclick="setS3N(1.0)">1.0 mol (STP)</button>
+        <button class="ctrl-btn" id="btnS3_1.5" onclick="setS3N(1.5)">1.5 mol</button>
+        <button class="ctrl-btn" id="btnS3_2" onclick="setS3N(2.0)">2.0 mol</button>
+      </div>
+
+      <button class="ctrl-btn" onclick="resetS3()">🔄 Reset</button>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 4: ATOM vs MOLECULE (H, H2, O2, H2O, CO2) ==================== -->
+  <div class="screen" id="screen4">
+    <div class="main-wrap">
+      <div class="left-col">
+        <div class="prop-banner" style="border-left-color: #7c3aed;">
+          <div class="big" style="color:#7c3aed;">Atom vs Molecule</div>
+          <div class="mid"><b>1 മോൾ</b> എന്നാൽ എപ്പോഴും <b>6.022 × 10²³ കണികകൾ</b> — പക്ഷേ ഒരു കണികയിൽ എത്ര ആറ്റങ്ങൾ ഉണ്ടോ അതിനനുസരിച്ച് <b>ഭാരം (g)</b> മാറും!</div>
+          <span class="const-pill">1 mol = 6.022 × 10²³</span>
+        </div>
+
+        <div class="stage-area">
+          <div class="stage-hint" id="s4Hint">H-il 1 atom = 1 kanika. H₂-il 2 H atom chernnu 1 kanika aavunnu!</div>
+          <div class="s4-stage" id="s4Stage"></div>
+          <div class="pill-label" id="s4Label">1 Mole H₂ = 6.022 × 10²³ molecules | Mass = 2 g</div>
+        </div>
+      </div>
+
+      <div class="right-col">
+        <div class="side-panel">
+          <h3>⚛️ 1 Mole (Live)</h3>
+          <div class="s4-stat-grid" id="s4Stats"></div>
+          <div class="kanakk-box" id="s4Note" style="margin-top:auto;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-controls">
+      <div class="screen-switch">
+        <button class="sw-btn nav-s1" onclick="showScreen(1)">Screen 1</button>
+        <button class="sw-btn nav-s2" onclick="showScreen(2)">Screen 2</button>
+        <button class="sw-btn nav-s3" onclick="showScreen(3)">Screen 3</button>
+        <button class="sw-btn nav-s4 active" onclick="showScreen(4)">Screen 4</button>
+      </div>
+
+      <div class="ctrl-group">
+        <button class="ctrl-btn" id="btnS4_H" onclick="setS4('H')">H (1 g)</button>
+        <button class="ctrl-btn primary" id="btnS4_H2" onclick="setS4('H2')">H₂ (2 g)</button>
+        <button class="ctrl-btn" id="btnS4_O2" onclick="setS4('O2')">O₂ (32 g)</button>
+        <button class="ctrl-btn" id="btnS4_H2O" onclick="setS4('H2O')">H₂O (18 g)</button>
+        <button class="ctrl-btn" id="btnS4_CO2" onclick="setS4('CO2')">CO₂ (44 g)</button>
+      </div>
+
+      <button class="ctrl-btn" onclick="setS4('H2')">🔄 Reset</button>
+    </div>
+  </div>  
+
+</div>
+
+<script>
+function showScreen(n) {
+  [1, 2, 3, 4].forEach(i => {
+    document.getElementById('screen' + i).className = 'screen ' + (i === n ? 'show' : '');
+    document.querySelectorAll('.nav-s' + i).forEach(b => b.classList.toggle('active', i === n));
+  });
+}
+
+/* ==================== SCREEN 1: SIMPLE AVOGADRO ==================== */
+let s1N = 4;
+const s1Chamber = document.getElementById('s1Chamber');
+const s1Mols = [];
+
+function syncS1() {
+  const V = s1N * 0.5; // 2 molecules = 1 L
+  const w = 130 + s1N * 14;
+  const h = 135 + s1N * 8;
+  s1Chamber.style.width = w + 'px';
+  s1Chamber.style.height = h + 'px';
+
+  while (s1Mols.length < s1N) {
+    const d = document.createElement('div');
+    d.className = 'mol-s1';
+    s1Chamber.appendChild(d);
+    const a = Math.random() * Math.PI * 2;
+    s1Mols.push({ el: d, x: 20 + Math.random() * 80, y: 20 + Math.random() * 80, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 1.4 });
+  }
+  while (s1Mols.length > s1N) s1Mols.pop().el.remove();
+
+  document.getElementById('s1Label').textContent = `തന്മാത്രകൾ (N) = ${s1N}  |  Volume (V) = ${V.toFixed(1)} L`;
+  document.getElementById('slS1Val').textContent = `${s1N} എണ്ണം`;
+  document.getElementById('s1Kanakk').innerHTML =
+    `<b>V₁ / N₁ = V₂ / N₂</b><br>` +
+    `2 തന്മാത്രകൾ = 1.0 L<br><br>` +
+    `ഇപ്പോൾ N = <b>${s1N}</b> തന്മാത്രകൾ<br>` +
+    `V = ${s1N} × 0.5 L`;
+  document.getElementById('s1Ans').textContent = `V = ${V.toFixed(1)} L`;
+}
+
+function stepS1(d) {
+  s1N = Math.max(2, Math.min(16, s1N + d));
+  document.getElementById('slS1').value = s1N;
+  syncS1();
+}
+document.getElementById('slS1').addEventListener('input', e => { s1N = parseInt(e.target.value, 10); syncS1(); });
+function resetS1() { s1N = 4; document.getElementById('slS1').value = 4; syncS1(); }
+syncS1();
+
+/* ==================== SCREEN 2: KURE DOTS -> MOLE ==================== */
+let s2Phase = 0;
+let s2Moles = 2;
+const s2Chamber = document.getElementById('s2Chamber');
+let s2Dots = [];
+
+function clearS2Chamber() {
+  s2Chamber.innerHTML = '';
+  s2Dots = [];
+}
+
+function setS2Phase(p) {
+  s2Phase = p;
+  clearS2Chamber();
+  s2Chamber.className = 's2-chamber' + (p === 1 ? ' crowded' : p === 2 ? ' moled' : '');
+  document.getElementById('btnMakeMole').disabled = (p !== 1);
+  document.getElementById('s2MoleControls').style.display = (p === 2) ? 'flex' : 'none';
+
+  if (p === 0) {
+    for (let i = 0; i < 10; i++) {
+      const d = document.createElement('div');
+      d.className = 'mol-s1';
+      s2Chamber.appendChild(d);
+      const a = Math.random() * Math.PI * 2;
+      s2Dots.push({ el: d, x: 30 + Math.random() * 230, y: 30 + Math.random() * 170, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 1.4, sz: 12 });
+    }
+    document.getElementById('s2Hint').textContent = "യഥാർത്ഥ വാതകത്തിലെ എണ്ണം കാണൂ!";
+    document.getElementById('s2Label').textContent = 'ഇപ്പോൾ: 10 തന്മാത്രകൾ മാത്രം';
+    document.getElementById('s2MathArea').innerHTML = `
+      <div class="kanakk-box">ചെറിയ എണ്ണം ആണെങ്കിൽ എഴുതാൻ എളുപ്പമാണ്. ഇനി യഥാർത്ഥ വാതകത്തിലെ എണ്ണം ചേർത്തു നോക്കൂ!</div>
+    `;
+  } else if (p === 1) {
+    for (let i = 0; i < 180; i++) {
+      const d = document.createElement('div');
+      d.className = 'tiny-dot';
+      s2Chamber.appendChild(d);
+      const a = Math.random() * Math.PI * 2;
+      s2Dots.push({ el: d, x: 10 + Math.random() * 280, y: 10 + Math.random() * 215, vx: Math.cos(a) * 1.9, vy: Math.sin(a) * 1.9, sz: 5 });
+    }
+    document.getElementById('s2Hint').textContent = 'കണ്ടോ! ഇത്രയും വലിയ സംഖ്യ വെച്ച് കണക്ക് കൂട്ടാൻ വളരെ ബുദ്ധിമുട്ടാണ്!';
+    document.getElementById('s2Label').textContent = 'V₁ = 44.8 L  |  n₁ = 1,204,400,000,000,000,000,000,000 Dots!';
+    document.getElementById('s2MathArea').innerHTML = `
+      <div class="messy-math">
+        <b>❌ പഴയ രീതിയിൽ എഴുതിയാൽ (V₂ = 22.4 L ആകുമ്പോൾ N₂ എത്ര?):</b><br>
+<div style="display:flex; align-items:center; gap:6px; margin:8px 0; flex-wrap:wrap;">
+          <span>n₂ =</span>
+          <span style="display:inline-flex; flex-direction:column; align-items:center; text-align:center;">
+            <span style="border-bottom:1.5px solid #9f1239; padding:0 4px 2px;">1,204,400,000,000,000,000,000,000 × 22.4</span>
+            <span style="padding-top:2px;">44.8</span>
+          </span>
+          <span>= ???</span>
+        </div>
+        
+        <span style="font-family:sans-serif; font-weight:700;">ഇത്രയും വലിയ സംഖ്യ എഴുതി കണക്ക് കൂട്ടാൻ പറ്റുമോ? ഇല്ല! <b>2nd ബട്ടൺ</b> അമർത്തൂ 👇</span>
+      </div>
+    `;
+  } else {
+    setS2Moles(2);
+  }
+}
+
+function setS2Moles(m) {
+  s2Moles = m;
+  [1, 2, 3].forEach(val => {
+    const b = document.getElementById('btnS2M' + val);
+    if (b) b.classList.toggle('primary', val === m);
+  });
+  renderS2MolePackets();
+}
+
+function renderS2MolePackets() {
+  clearS2Chamber();
+  for (let i = 1; i <= s2Moles; i++) {
+    const pkt = document.createElement('div');
+    pkt.className = 'mole-packet';
+    pkt.style.animationDelay = ((i - 1) * 0.08) + 's';
+    pkt.innerHTML = `<div class="m-big">📦 1 mol</div><div class="m-sub">6.022 × 10²³ dots</div>`;
+    s2Chamber.appendChild(pkt);
+  }
+  const V = (s2Moles * 22.4).toFixed(1);
+  document.getElementById('s2Hint').textContent = '✅ എല്ലാ Dots-ഉം ചേർത്ത് Mole ആക്കി മാറ്റി എഴുതിയപ്പോൾ കണക്ക് എത്ര എളുപ്പമായി!';
+  document.getElementById('s2Label').textContent = `ഇപ്പോൾ: ${s2Moles} Mole  |  Volume = ${V} L`;
+  document.getElementById('s2MathArea').innerHTML = `
+    <div class="clean-rewrite">
+      <span class="strike-old">602,200,000,000,000,000,000,000 ➔ 1 mol</span>
+      <b>✅ Mole ആക്കി മാറ്റി എഴുതിയാൽ:</b><br>
+      1 mol = 22.4 L  (at 273 K, 1 atm) <br>
+      V = ${s2Moles} mol × 22.4 L = <span style="font-size:16px; color:#047857;">${V} L</span>
+    </div>
+  `;
+}
+setS2Phase(0);
+
+/* ==================== SCREEN 3: STP 1L BOTTLES ==================== */
+let s3N = 1.0, s3AnsTemp = false, s3CalcOpen = false;
+
+function setS3N(n) {
+  s3N = n;
+  [0.5, 1, 1.5, 2].forEach(val => {
+    const btn = document.getElementById('btnS3_' + val);
+    if (btn) btn.classList.toggle('primary', val === n);
+  });
+  renderS3();
+}
+
+function toggleS3Calc() {
+  s3CalcOpen = !s3CalcOpen;
+  document.getElementById('sideKanakk3').classList.toggle('show', s3CalcOpen);
+  const b = document.getElementById('btnS3Calc');
+  b.classList.toggle('active', s3CalcOpen);
+  b.textContent = s3CalcOpen ? '🧮 Hide Kanakk' : '🧮 View Kanakk';
+}
+
+function showS3Ans() {
+  s3AnsTemp = true;
+  renderS3();
+  setTimeout(() => { s3AnsTemp = false; renderS3(); }, 3000);
+}
+
+function resetS3() {
+  document.getElementById('chkHideN').checked = false;
+  document.getElementById('chkHideV').checked = false;
+  setS3N(1.0);
+}
+
+function renderS3() {
+  const V = s3N * 22.4;
+  const fullBottles = Math.floor(V);
+  const rem = Math.round((V - fullBottles) * 10) / 10;
+
+  const hideN = document.getElementById('chkHideN').checked && !s3AnsTemp;
+  const hideV = document.getElementById('chkHideV').checked && !s3AnsTemp;
+
+  document.getElementById('s3NDisp').textContent = hideN ? '??? mol' : `${s3N.toFixed(2)} mol`;
+  document.getElementById('s3VDisp').textContent = hideV ? '??? L' : `${V.toFixed(1)} L`;
+  document.getElementById('s3BDisp').textContent = hideV ? '???' : (rem > 0 ? `${fullBottles} + ${rem}L` : `${fullBottles}`);
+
+  document.getElementById('cardS3N').className = 'val-card ' + (hideN ? 'hidden-val' : '');
+  document.getElementById('cardS3V').className = 'val-card ' + (hideV ? 'hidden-val' : '');
+
+  const rack = document.getElementById('bottleRack');
+  rack.innerHTML = '';
+  for (let i = 0; i < fullBottles; i++) {
+    const b = document.createElement('div');
+    b.className = 'mini-bottle';
+    b.innerHTML = `<div class="mb-cap"></div><div class="mb-body"><div class="mb-fill" style="height:100%"></div><span class="mb-txt">1L</span></div>`;
+    rack.appendChild(b);
+  }
+  if (rem > 0) {
+    const b = document.createElement('div');
+    b.className = 'mini-bottle';
+    b.innerHTML = `<div class="mb-cap"></div><div class="mb-body"><div class="mb-fill" style="height:${rem * 100}%"></div><span class="mb-txt">${rem}L</span></div>`;
+    rack.appendChild(b);
+  }
+
+  document.getElementById('s3CalcSteps').innerHTML =
+    `<b>V = n × 22.4 L</b> (at STP)<br><br>` +
+    `n = ${hideN ? '???' : s3N.toFixed(2) + ' mol'}<br>` +
+    `V = ${hideN ? '???' : s3N.toFixed(2)} × 22.4 L`;
+  document.getElementById('s3CalcFinal').textContent = `V = ${hideV ? '???' : V.toFixed(1) + ' L'}`;
+}
+setS3N(1.0);
+
+/* ANIMATION LOOP */
+function animateAll() {
+  const w1 = s1Chamber.clientWidth, h1 = s1Chamber.clientHeight;
+  if (w1 > 30) {
+    s1Mols.forEach(m => {
+      m.x += m.vx; m.y += m.vy;
+      if (m.x < 4) { m.x = 4; m.vx = Math.abs(m.vx); }
+      if (m.x > w1 - 16) { m.x = w1 - 16; m.vx = -Math.abs(m.vx); }
+      if (m.y < 4) { m.y = 4; m.vy = Math.abs(m.vy); }
+      if (m.y > h1 - 16) { m.y = h1 - 16; m.vy = -Math.abs(m.vy); }
+      m.el.style.left = m.x + 'px'; m.el.style.top = m.y + 'px';
+    });
+  }
+
+  const w2 = s2Chamber.clientWidth, h2 = s2Chamber.clientHeight;
+  if (w2 > 30 && s2Dots.length > 0) {
+    s2Dots.forEach(m => {
+      m.x += m.vx; m.y += m.vy;
+      if (m.x < 4) { m.x = 4; m.vx = Math.abs(m.vx); }
+      if (m.x > w2 - m.sz - 4) { m.x = w2 - m.sz - 4; m.vx = -Math.abs(m.vx); }
+      if (m.y < 4) { m.y = 4; m.vy = Math.abs(m.vy); }
+      if (m.y > h2 - m.sz - 4) { m.y = h2 - m.sz - 4; m.vy = -Math.abs(m.vy); }
+      m.el.style.left = m.x + 'px'; m.el.style.top = m.y + 'px';
+    });
+  }
+
+  requestAnimationFrame(animateAll);
+}
+animateAll();
+
+/* ==================== SCREEN 4: ATOM VS MOLECULE ==================== */
+const s4Data = {
+  H: {
+    name: 'H (Hydrogen Atom)',
+    atomsPerUnit: 1,
+    mass: '1 g',
+    atomsHtml: '<div class="atom-ball atom-H">H</div>',
+    hint: 'ഒരു H ആറ്റം മാത്രം = 1 കണിക. 1 mol H = 1 g.',
+    note: 'ഇവിടെ ഓരോ കണികയും ഒറ്റ H ആറ്റമാണ്. അതുകൊണ്ട് 6.022 × 10²³ എണ്ണം ചേരുമ്പോൾ <b>1 g</b> ആകും.'
+  },
+  H2: {
+    name: 'H₂ (Hydrogen Molecule)',
+    atomsPerUnit: 2,
+    mass: '2 g',
+    atomsHtml: '<div class="atom-ball atom-H">H</div><div class="atom-ball atom-H">H</div>',
+    hint: '2 H ആറ്റങ്ങൾ ചേർന്ന് 1 കണിക (തന്മാത്ര) ആകുന്നു! എണ്ണം തുല്യം (6.022 × 10²³), ഭാരം ഇരട്ടി (2 g)!',
+    note: 'ഓരോ H₂ കണികയിലും <b>2 H ആറ്റങ്ങൾ</b> ഉണ്ട്. 6.022 × 10²³ തന്മാത്രകളിൽ ആകെ <b>2 × 6.022 × 10²³</b> H ആറ്റങ്ങൾ ഉണ്ടാകും!'
+  },
+  O2: {
+    name: 'O₂ (Oxygen Molecule)',
+    atomsPerUnit: 2,
+    mass: '32 g',
+    atomsHtml: '<div class="atom-ball atom-O">O</div><div class="atom-ball atom-O">O</div>',
+    hint: '2 O ആറ്റങ്ങൾ (16 + 16 = 32) ചേർന്ന് 1 O₂ കണിക ആകുന്നു!',
+    note: '1 O ആറ്റം = 16 u. അപ്പോൾ 1 O₂ തന്മാത്ര = 32 u. അതുകൊണ്ട് 1 mol O₂ = <b>32 g</b>.'
+  },
+  H2O: {
+    name: 'H₂O (Water Molecule)',
+    atomsPerUnit: 3,
+    mass: '18 g',
+    atomsHtml: '<div class="atom-ball atom-H">H</div><div class="atom-ball atom-O">O</div><div class="atom-ball atom-H">H</div>',
+    hint: '2 H + 1 O ചേർന്ന് 1 H₂O കണിക! 1 mol H₂O = 18 g.',
+    note: '1 mol H₂O-ൽ <b>6.022 × 10²³</b> H₂O തന്മാത്രകൾ ഉണ്ട്. ആകെ ആറ്റങ്ങൾ = <b>3 × 6.022 × 10²³</b> (2 H + 1 O).'
+  },
+  CO2: {
+    name: 'CO₂ (Carbon Dioxide)',
+    atomsPerUnit: 3,
+    mass: '44 g',
+    atomsHtml: '<div class="atom-ball atom-O">O</div><div class="atom-ball atom-C">C</div><div class="atom-ball atom-O">O</div>',
+    hint: '1 C (12) + 2 O (32) = 44! 1 mol CO₂ = 44 g.',
+    note: 'കണികകളുടെ എണ്ണം (6.022 × 10²³) മാറിയില്ല, പക്ഷേ ഒരു തന്മാത്രയ്ക്ക് 44 u ഭാരം ഉള്ളതുകൊണ്ട് 1 mol = <b>44 g</b>.'
+  }
+};
+
+function setS4(key) {
+  const d = s4Data[key];
+  ['H', 'H2', 'O2', 'H2O', 'CO2'].forEach(k => {
+    const b = document.getElementById('btnS4_' + k);
+    if (b) b.classList.toggle('primary', k === key);
+  });
+
+  const stage = document.getElementById('s4Stage');
+  stage.innerHTML = '';
+  for (let i = 0; i < 6; i++) {
+    const u = document.createElement('div');
+    u.className = 'particle-unit';
+    u.style.animationDelay = (i * 0.04) + 's';
+    u.innerHTML = d.atomsHtml;
+    stage.appendChild(u);
+  }
+
+  document.getElementById('s4Hint').textContent = d.hint;
+  document.getElementById('s4Label').textContent = `മാതൃകയ്ക്കായി 6 എണ്ണം കാണിക്കുന്നു (യഥാർത്ഥത്തിൽ 6.022 × 10²³ എണ്ണം = 1 Mole) | ഭാരം = ${d.mass}`;
+  document.getElementById('s4Stats').innerHTML = `
+    <div class="s4-stat">📦 കണികകളുടെ എണ്ണം (1 mol):<br><b>6.022 × 10²³</b> (മാറിയില്ല!)</div>
+    <div class="s4-stat">⚛️ ആകെ ആറ്റങ്ങളുടെ എണ്ണം:<br><b>${d.atomsPerUnit} × 6.022 × 10²³</b></div>
+    <div class="s4-stat">⚖️ 1 മോളിന്റെ ഭാരം (Molar Mass):<br><b style="color:var(--ok)">${d.mass}</b></div>
+  `;
+  document.getElementById('s4Note').innerHTML = d.note;
+}
+setS4('H2');
+</script>
+</body>
+</html>
