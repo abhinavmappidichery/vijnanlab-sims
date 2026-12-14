@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>യാന്ത്രികലാഭം (Mechanical Advantage)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans Malayalam', system-ui, -apple-system, sans-serif;
+    }
+    input[type="range"] {
+      accent-color: #4f46e5;
+    }
+    .svg-smooth {
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen py-5 px-3 sm:px-6">
+  <div class="max-w-5xl mx-auto space-y-5">
+
+    <!-- Header -->
+    <header class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+          ധാരം (Fulcrum) മാത്രം മാറ്റുമ്പോൾ LA(Load Arm), EA(Effort Arm), E (Effort), MA(Mechnical Advantage) എന്നിവയിലുണ്ടാകുന്ന മാറ്റം നിരീക്ഷിക്കാം.
+        </p>
+      </div>
+      <div class="flex items-center gap-2 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2 shrink-0 self-start sm:self-center">
+        <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+        <div class="text-xs font-bold text-red-800">
+          സ്ഥിരമായ ഭാരം: <span class="text-sm">L = 100 gwt</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Status Banner -->
+    <div id="statusBanner" class="rounded-2xl border px-4 py-3 text-sm sm:text-base font-bold flex items-center justify-between gap-3 transition-colors duration-200 bg-blue-50 border-blue-200 text-blue-800">
+      <div class="flex items-center gap-2.5">
+        <span id="statusDot" class="w-3 h-3 rounded-full bg-blue-600 shrink-0"></span>
+        <span id="statusText">MA = 1 : തുല്യ ബലം വേണം</span>
+      </div>
+      <span id="statusBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-white/80 border border-blue-200 shrink-0">
+        F = 50 cm
+      </span>
+    </div>
+
+    <!-- Main Interactive SVG Card -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
+      <!-- SVG Canvas -->
+      <div class="w-full overflow-x-auto bg-slate-50/70 border border-slate-200/80 rounded-xl p-2 sm:p-3">
+        <svg id="leverSvg" viewBox="0 0 800 290" class="w-full h-auto min-w-[540px] select-none" aria-label="100 cm Lever Simulation">
+          <defs>
+            <linearGradient id="beamGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f8fafc" />
+              <stop offset="100%" stop-color="#e2e8f0" />
+            </linearGradient>
+            <linearGradient id="loadGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ef4444" />
+              <stop offset="100%" stop-color="#b91c1c" />
+            </linearGradient>
+            <linearGradient id="fulcrumGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#6366f1" />
+              <stop offset="100%" stop-color="#3730a3" />
+            </linearGradient>
+          </defs>
+
+          <!-- Subtle Ground Line -->
+          <line x1="40" y1="210" x2="760" y2="210" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 4" />
+
+          <!-- Load Block at 0 cm (x = 100) -->
+          <g id="loadGroup">
+            <rect x="70" y="64" width="60" height="54" rx="8" fill="url(#loadGrad)" stroke="#991b1b" stroke-width="2" />
+            <text x="100" y="88" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800">L</text>
+            <text x="100" y="105" text-anchor="middle" fill="#fee2e2" font-size="11" font-weight="700">100 gwt</text>
+            <!-- Downward Load indicator -->
+            <line x1="100" y1="118" x2="100" y2="128" stroke="#dc2626" stroke-width="2.5" />
+          </g>
+
+          <!-- Dynamic Effort Arrow at 100 cm (x = 700) -->
+          <g id="effortGroup">
+            <rect x="646" y="12" width="108" height="36" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" id="effortBadgeRect" />
+            <text x="700" y="27" text-anchor="middle" fill="#475569" font-size="10.5" font-weight="700">യത്നം (E)</text>
+            <text id="effortSvgText" x="700" y="42" text-anchor="middle" fill="#2563eb" font-size="12.5" font-weight="800">100.0 gwt</text>
+
+            <line id="effortShaft" x1="700" y1="54" x2="700" y2="112" stroke="#2563eb" stroke-width="4" stroke-linecap="round" class="svg-smooth" />
+            <polygon id="effortHead" points="700,126 691,110 709,110" fill="#2563eb" class="svg-smooth" />
+          </g>
+
+          <!-- 100 cm Graduated Ruler Beam (x = 100 to 700, 1 cm = 6 px) -->
+          <g id="beamGroup">
+            <rect x="92" y="128" width="616" height="24" rx="5" fill="url(#beamGrad)" stroke="#64748b" stroke-width="2" />
+            <!-- Ruler ticks populated by JS -->
+            <g id="rulerTicks"></g>
+          </g>
+
+          <!-- Movable Fulcrum (F) -->
+          <g id="fulcrumGroup" transform="translate(400, 152)" class="svg-smooth">
+            <polygon points="0,0 -22,58 22,58" fill="url(#fulcrumGrad)" stroke="#312e81" stroke-width="2" stroke-linejoin="round" />
+            <circle cx="0" cy="4" r="3.5" fill="#e0e7ff" />
+            <text x="0" y="44" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="800">F</text>
+            <!-- F Position Pill below ground -->
+            <rect x="-32" y="64" width="64" height="20" rx="10" fill="#eef2ff" stroke="#a5b4fc" stroke-width="1.2" />
+            <text id="fulcrumPosText" x="0" y="78" text-anchor="middle" fill="#3730a3" font-size="11" font-weight="800">50 cm</text>
+          </g>
+
+          <!-- Live Dimension Lines (LA & EA) below ground line to avoid any overlap -->
+          <!-- LA Dimension (Red) -->
+          <g id="laDimGroup">
+            <line id="laLine" x1="100" y1="252" x2="400" y2="252" stroke="#dc2626" stroke-width="2.5" />
+            <line x1="100" y1="244" x2="100" y2="260" stroke="#dc2626" stroke-width="2.5" />
+            <line id="laEndTick" x1="400" y1="244" x2="400" y2="260" stroke="#dc2626" stroke-width="2.5" />
+            <rect id="laLabelBg" x="208" y="239" width="84" height="24" rx="6" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.2" />
+            <text id="laLabelText" x="250" y="255" text-anchor="middle" fill="#b91c1c" font-size="11.5" font-weight="800">LA = 50 cm</text>
+          </g>
+
+          <!-- EA Dimension (Blue) -->
+          <g id="eaDimGroup">
+            <line id="eaLine" x1="400" y1="252" x2="700" y2="252" stroke="#2563eb" stroke-width="2.5" />
+            <line id="eaStartTick" x1="400" y1="244" x2="400" y2="260" stroke="#2563eb" stroke-width="2.5" />
+            <line x1="700" y1="244" x2="700" y2="260" stroke="#2563eb" stroke-width="2.5" />
+            <rect id="eaLabelBg" x="508" y="239" width="84" height="24" rx="6" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2" />
+            <text id="eaLabelText" x="550" y="255" text-anchor="middle" fill="#1d4ed8" font-size="11.5" font-weight="800">EA = 50 cm</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Slider & Presets -->
+      <div class="space-y-4">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <div class="flex items-center justify-between mb-2">
+            <label for="fulcrumSlider" class="text-sm font-bold text-slate-800">
+              ധാരത്തിന്റെ (F) സ്ഥാനം മാറ്റുക:
+            </label>
+            <span id="sliderReadout" class="text-sm font-extrabold text-indigo-700 bg-indigo-50 border border-indigo-200 px-3 py-0.5 rounded-lg">
+              F = 50 cm
+            </span>
+          </div>
+          <input
+            id="fulcrumSlider"
+            type="range"
+            min="10"
+            max="90"
+            step="5"
+            value="50"
+            class="w-full h-2.5 bg-slate-200 rounded-lg cursor-pointer"
+          />
+          <div class="flex justify-between text-[11px] font-semibold text-slate-400 mt-1.5 px-0.5">
+            <span>10 cm (ഭാരത്തിന് അടുത്ത്)</span>
+            <span>50 cm (മധ്യത്തിൽ)</span>
+            <span>90 cm (യത്നത്തിന് അടുത്ത്)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 Live Metric Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <div class="text-xs font-bold text-slate-500">ഭാരഭുജം — LA (cm)</div>
+        <div id="metricLA" class="text-2xl sm:text-3xl font-extrabold text-red-600 mt-1">50 cm</div>
+        <div class="text-[11px] text-slate-400 mt-1">L മുതൽ F വരെയുള്ള ദൂരം</div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <div class="text-xs font-bold text-slate-500">യത്നഭുജം — EA (cm)</div>
+        <div id="metricEA" class="text-2xl sm:text-3xl font-extrabold text-blue-600 mt-1">50 cm</div>
+        <div class="text-[11px] text-slate-400 mt-1">F മുതൽ E വരെയുള്ള ദൂരം</div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <div class="text-xs font-bold text-slate-500">വേണ്ട യത്നം — E (gwt)</div>
+        <div id="metricE" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">100.0 gwt</div>
+        <div class="text-[11px] text-slate-400 mt-1">E = (L × LA) / EA</div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <div class="text-xs font-bold text-slate-500">യാന്ത്രികലാഭം (MA)</div>
+        <div id="metricMA" class="text-2xl sm:text-3xl font-extrabold text-indigo-600 mt-1">1.00</div>
+        <div class="text-[11px] text-slate-400 mt-1">MA = EA / LA</div>
+      </div>
+    </section>
+
+    <!-- Live Lever Principle Equation -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div>
+        <h2 class="text-sm font-extrabold text-slate-800">ഉത്തോലക തത്വം (Principle of Lever)</h2>
+        <p class="text-xs text-slate-500">സന്തുലിതാവസ്ഥയിൽ ഭാരം × ഭാരഭുജം = യത്നം × യത്നഭുജം</p>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-center">
+        <div class="text-xs font-bold text-slate-500 mb-0.5">L × LA = E × EA</div>
+        <div id="liveEquation" class="text-sm sm:text-base font-extrabold text-slate-900">
+          100 × 50 = 100.0 × 50 &nbsp;(<span class="text-indigo-600">5000 = 5000</span>)
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Observation Table -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">നിരീക്ഷണ പട്ടിക (Observation Table)</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="addCurrentToTable()"
+            class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-sm transition"
+          >
+            + പട്ടികയിൽ രേഖപ്പെടുത്തുക (Add to Table)
+          </button>
+          <button
+            type="button"
+            onclick="loadKeyExamples()"
+            class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm border border-slate-200 transition"
+          >
+            20, 50, 80 cm ചേർക്കുക
+          </button>
+          <button
+            type="button"
+            onclick="clearTable()"
+            class="px-3 py-2 rounded-xl bg-white hover:bg-red-50 text-red-600 font-bold text-xs sm:text-sm border border-red-200 transition"
+          >
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto border border-slate-200 rounded-xl">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+              <th class="py-2.5 px-3 font-bold">F (cm)</th>
+              <th class="py-2.5 px-3 font-bold">L (gwt)</th>
+              <th class="py-2.5 px-3 font-bold text-red-700">LA (cm)</th>
+              <th class="py-2.5 px-3 font-bold text-blue-700">EA (cm)</th>
+              <th class="py-2.5 px-3 font-bold">E (gwt)</th>
+              <th class="py-2.5 px-3 font-bold text-indigo-700">MA</th>
+              <th class="py-2.5 px-3 font-bold">ഫലം</th>
+            </tr>
+          </thead>
+          <tbody id="obsTableBody" class="divide-y divide-slate-100">
+            <!-- Rows populated dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const LOAD = 100; // Constant 100 gwt at 0 cm
+    const BEAM_START_X = 100; // 0 cm
+    const BEAM_END_X = 700;   // 100 cm
+    const PX_PER_CM = 6;      // (700 - 100) / 100
+
+    const slider = document.getElementById('fulcrumSlider');
+    const rulerTicks = document.getElementById('rulerTicks');
+    const obsTableBody = document.getElementById('obsTableBody');
+
+    let recordedRows = [];
+
+    // Draw 10 cm graduation markings on the 100 cm ruler beam
+    function initRuler() {
+      let html = '';
+      for (let cm = 0; cm <= 100; cm += 10) {
+        const x = BEAM_START_X + cm * PX_PER_CM;
+        html += `<line x1="${x}" y1="128" x2="${x}" y2="137" stroke="#475569" stroke-width="1.5" />`;
+        html += `<text x="${x}" y="148" text-anchor="middle" fill="#334155" font-size="9.5" font-weight="700">${cm}</text>`;
+      }
+      rulerTicks.innerHTML = html;
+    }
+
+    function calculate(F) {
+      const LA = F;
+      const EA = 100 - F;
+      const MA = EA / LA;
+      const E = (LOAD * LA) / EA;
+      return { F, L: LOAD, LA, EA, MA, E };
+    }
+
+    function updateSimulation(F) {
+      const data = calculate(F);
+      const fx = BEAM_START_X + F * PX_PER_CM;
+
+      // Update slider & readout
+      slider.value = F;
+      document.getElementById('sliderReadout').textContent = `F = ${F} cm`;
+
+      // Highlight active preset button
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        const isMatch = Number(btn.dataset.preset) === F;
+        btn.classList.toggle('ring-2', isMatch);
+        btn.classList.toggle('ring-indigo-500', isMatch);
+      });
+
+      // Move Fulcrum
+      document.getElementById('fulcrumGroup').setAttribute('transform', `translate(${fx}, 152)`);
+      document.getElementById('fulcrumPosText').textContent = `${F} cm`;
+
+      // Dynamic Effort Arrow styling & text
+      const effortShaft = document.getElementById('effortShaft');
+      const effortHead = document.getElementById('effortHead');
+      const effortSvgText = document.getElementById('effortSvgText');
+      const effortBadgeRect = document.getElementById('effortBadgeRect');
+
+      let eColor = '#2563eb';
+      let eWidth = 4.5;
+      let headHalf = 9;
+
+      if (data.MA > 1) {
+        eColor = '#059669'; // Emerald (less effort)
+        eWidth = 2.5;
+        headHalf = 7;
+      } else if (data.MA < 1) {
+        eColor = '#dc2626'; // Red (more effort)
+        eWidth = 7.5;
+        headHalf = 11.5;
+      }
+
+      effortShaft.setAttribute('stroke', eColor);
+      effortShaft.setAttribute('stroke-width', eWidth);
+      effortHead.setAttribute('fill', eColor);
+      effortHead.setAttribute('points', `700,126 ${700 - headHalf},109 ${700 + headHalf},109`);
+      effortSvgText.setAttribute('fill', eColor);
+      effortSvgText.textContent = `${data.E.toFixed(1)} gwt`;
+      effortBadgeRect.setAttribute('stroke', eColor);
+
+      // Update LA & EA Dimension Lines without text overlap
+      const laLine = document.getElementById('laLine');
+      const laEndTick = document.getElementById('laEndTick');
+      const laLabelBg = document.getElementById('laLabelBg');
+      const laLabelText = document.getElementById('laLabelText');
+
+      const eaLine = document.getElementById('eaLine');
+      const eaStartTick = document.getElementById('eaStartTick');
+      const eaLabelBg = document.getElementById('eaLabelBg');
+      const eaLabelText = document.getElementById('eaLabelText');
+
+      laLine.setAttribute('x2', fx - 2);
+      laEndTick.setAttribute('x1', fx - 2);
+      laEndTick.setAttribute('x2', fx - 2);
+
+      eaLine.setAttribute('x1', fx + 2);
+      eaStartTick.setAttribute('x1', fx + 2);
+      eaStartTick.setAttribute('x2', fx + 2);
+
+      // Clamp label centers so labels never collide even at 10 cm or 90 cm
+      const laMid = (BEAM_START_X + fx) / 2;
+      const eaMid = (fx + BEAM_END_X) / 2;
+      const pillW = 84;
+
+      const laCenter = Math.max(BEAM_START_X + pillW / 2 - 22, Math.min(fx - pillW / 2 - 4, laMid));
+      const eaCenter = Math.min(BEAM_END_X - pillW / 2 + 22, Math.max(fx + pillW / 2 + 4, eaMid));
+
+      laLabelBg.setAttribute('x', laCenter - pillW / 2);
+      laLabelText.setAttribute('x', laCenter);
+      laLabelText.textContent = `LA = ${data.LA} cm`;
+
+      eaLabelBg.setAttribute('x', eaCenter - pillW / 2);
+      eaLabelText.setAttribute('x', eaCenter);
+      eaLabelText.textContent = `EA = ${data.EA} cm`;
+
+      // Update Status Banner
+      const banner = document.getElementById('statusBanner');
+      const dot = document.getElementById('statusDot');
+      const text = document.getElementById('statusText');
+      const badge = document.getElementById('statusBadge');
+
+      badge.textContent = `F = ${F} cm`;
+      if (data.MA > 1) {
+        banner.className = 'rounded-2xl border px-4 py-3 text-sm sm:text-base font-bold flex items-center justify-between gap-3 transition-colors duration-200 bg-emerald-50 border-emerald-200 text-emerald-800';
+        dot.className = 'w-3 h-3 rounded-full bg-emerald-600 shrink-0';
+        badge.className = 'text-xs font-extrabold px-2.5 py-1 rounded-full bg-white/80 border border-emerald-200 shrink-0';
+        text.textContent = 'MA > 1 : ബലം ലാഭം — കുറഞ്ഞ ബലം (വളരെ എളുപ്പം)';
+      } else if (data.MA === 1) {
+        banner.className = 'rounded-2xl border px-4 py-3 text-sm sm:text-base font-bold flex items-center justify-between gap-3 transition-colors duration-200 bg-blue-50 border-blue-200 text-blue-800';
+        dot.className = 'w-3 h-3 rounded-full bg-blue-600 shrink-0';
+        badge.className = 'text-xs font-extrabold px-2.5 py-1 rounded-full bg-white/80 border border-blue-200 shrink-0';
+        text.textContent = 'MA = 1 : തുല്യ ബലം';
+      } else {
+        banner.className = 'rounded-2xl border px-4 py-3 text-sm sm:text-base font-bold flex items-center justify-between gap-3 transition-colors duration-200 bg-amber-50 border-amber-300 text-amber-900';
+        dot.className = 'w-3 h-3 rounded-full bg-red-500 shrink-0';
+        badge.className = 'text-xs font-extrabold px-2.5 py-1 rounded-full bg-white/80 border border-amber-300 shrink-0';
+        text.textContent = 'MA < 1 : കൂടുതൽ ബലം (പ്രയാസകരം)';
+      }
+
+      // Update 4 Metric Cards
+      document.getElementById('metricLA').textContent = `${data.LA} cm`;
+      document.getElementById('metricEA').textContent = `${data.EA} cm`;
+      const metricE = document.getElementById('metricE');
+      metricE.textContent = `${data.E.toFixed(1)} gwt`;
+      metricE.className = `text-2xl sm:text-3xl font-extrabold mt-1 ${
+        data.MA > 1 ? 'text-emerald-600' : data.MA === 1 ? 'text-blue-600' : 'text-red-600'
+      }`;
+      document.getElementById('metricMA').textContent = data.MA.toFixed(2);
+
+      // Update Live Equation
+      const lhs = Math.round(data.L * data.LA);
+      const rhs = Math.round(data.E * data.EA);
+      document.getElementById('liveEquation').innerHTML =
+        `${data.L} × ${data.LA} = ${data.E.toFixed(1)} × ${data.EA} &nbsp;(<span class="text-indigo-600">${lhs} = ${rhs}</span>)`;
+    }
+
+    function setFulcrum(val) {
+      updateSimulation(val);
+    }
+
+    function renderTable() {
+      if (recordedRows.length === 0) {
+        obsTableBody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-6 text-center text-slate-400 text-xs sm:text-sm">
+              ഇതുവരെ വിവരങ്ങൾ രേഖപ്പെടുത്തിയിട്ടില്ല. മുകളിലെ ബട്ടൺ ക്ലിക്ക് ചെയ്ത് ചേർക്കുക.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      obsTableBody.innerHTML = recordedRows.map(r => {
+        const pill = r.MA > 1
+          ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">ബലം ലാഭം</span>'
+          : r.MA === 1
+            ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">തുല്യ ബലം</span>'
+            : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">കൂടുതൽ ബലം</span>';
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-2.5 px-3 font-bold text-slate-800">${r.F} cm</td>
+            <td class="py-2.5 px-3 text-slate-600">${r.L}</td>
+            <td class="py-2.5 px-3 font-semibold text-red-600">${r.LA}</td>
+            <td class="py-2.5 px-3 font-semibold text-blue-600">${r.EA}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-900">${r.E.toFixed(1)}</td>
+            <td class="py-2.5 px-3 font-extrabold text-indigo-700">${r.MA.toFixed(2)}</td>
+            <td class="py-2.5 px-3">${pill}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    function addCurrentToTable() {
+      const F = Number(slider.value);
+      const data = calculate(F);
+      // Avoid duplicate consecutive entries of the same F
+      if (!recordedRows.some(r => r.F === F)) {
+        recordedRows.push(data);
+        recordedRows.sort((a, b) => a.F - b.F);
+        renderTable();
+      }
+    }
+
+    function loadKeyExamples() {
+      [20, 50, 80].forEach(fVal => {
+        if (!recordedRows.some(r => r.F === fVal)) {
+          recordedRows.push(calculate(fVal));
+        }
+      });
+      recordedRows.sort((a, b) => a.F - b.F);
+      renderTable();
+    }
+
+    function clearTable() {
+      recordedRows = [];
+      renderTable();
+    }
+
+    slider.addEventListener('input', e => updateSimulation(Number(e.target.value)));
+
+    // Initialize
+    initRuler();
+    updateSimulation(50);
+    loadKeyExamples();
+  </script>
+</body>
+</html>
