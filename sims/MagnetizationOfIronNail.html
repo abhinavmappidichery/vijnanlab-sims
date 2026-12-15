@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ഇരുമ്പാണിയുടെ കാന്തികവൽക്കരണം — ഫിസിക്സ് ലാബ്</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Noto+Sans+Malayalam:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --brand: #312e81;
+    --ok: #059669;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: 'Noto Sans Malayalam', 'Plus Jakarta Sans', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* HEADER */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .title-box h1 { font-size: 16.5px; font-weight: 800; color: var(--brand); }
+  .title-box p { font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+
+  .meter-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #f8fafc;
+    border: 1.5px solid var(--border);
+    padding: 6px 14px;
+    border-radius: 12px;
+  }
+  .meter-lbl { font-size: 12px; font-weight: 800; color: var(--ink); }
+  .meter-bar {
+    width: 135px; height: 12px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .meter-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #f59e0b, #10b981);
+    transition: width 0.15s ease;
+  }
+  .meter-pct { font-size: 13px; font-weight: 800; color: var(--brand); min-width: 38px; text-align: right; }
+
+  /* STAGE */
+  .stage-wrap {
+    flex: 1;
+    min-height: 0;
+    padding: 14px 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .canvas-card {
+    width: 100%;
+    max-width: 1000px;
+    height: 100%;
+    background: #ffffff;
+    background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+    background-size: 22px 22px;
+    border: 1.5px solid var(--border);
+    border-radius: 20px;
+    box-shadow: 0 12px 30px -10px rgba(15, 23, 42, 0.1);
+    position: relative;
+    overflow: hidden;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+    touch-action: none;
+  }
+  canvas:active { cursor: grabbing; }
+
+  .hint-pill {
+    position: absolute;
+    top: 12px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.9);
+    color: #fff;
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  /* BOTTOM CONTROLS */
+  .controls {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .ctrl-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: var(--ink);
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { background: #f8fafc; }
+  .btn.primary { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .btn.ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+</style>
+</head>
+<body>
+
+
+
+<div class="stage-wrap">
+  <div class="canvas-card">
+    <div class="hint-pill" id="hintPill">👆 കാന്തം Drag ചെയ്ത് ആണിയിൽ ഉരയ്ക്കുക</div>
+    <canvas id="simCanvas"></canvas>
+  </div>
+</div>
+
+
+
+<div class="controls">
+  <div class="ctrl-group">
+    <button class="btn primary" id="btnPolarity" onclick="togglePolarity()">🔄 Change Poles</button>
+    <button class="btn ok" id="btnAutoRub" onclick="startAutoRub()">▶️ Auto Rub</button>
+  </div>
+
+<div class="topbar">
+  <div class="meter-wrap">
+    <span class="meter-lbl">കാന്തികശക്തി:</span>
+    <div class="meter-bar"><div class="meter-fill" id="meterFill"></div></div>
+    <span class="meter-pct" id="meterPct">0%</span>
+  </div>
+</div>
+
+  <div class="ctrl-group">
+    <button class="btn" onclick="resetSim()">🔄 Reset</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+
+let W = 900, H = 480;
+function resize() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  W = rect.width;
+  H = rect.height;
+  canvas.width = W * devicePixelRatio;
+  canvas.height = H * devicePixelRatio;
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  initLayout();
+}
+
+const nail = { x: 0, y: 0, w: 380, h: 46 };
+const magnet = { x: 0, y: 0, w: 150, h: 42, angle: -0.72, dragging: false, ox: 0, oy: 0, polarity: 1 };
+let autoRubbing = false, autoT = 0;
+let domains = [];
+let pins = [];
+
+function initLayout() {
+  nail.w = Math.min(400, W * 0.48);
+  nail.h = 46;
+  nail.x = W * 0.5 - nail.w * 0.55;
+  nail.y = H * 0.54;
+
+  if (!magnet.dragging && !autoRubbing) {
+    magnet.x = nail.x + nail.w * 0.35;
+    magnet.y = nail.y - 115;
+  }
+
+  if (domains.length === 0) {
+    createDomains();
+  } else {
+    const rows = 3, cols = 14;
+    let idx = 0;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (domains[idx]) {
+          domains[idx].rx = 22 + (c / (cols - 1)) * (nail.w - 65);
+          domains[idx].ry = -nail.h / 2 + 11 + r * 12;
+        }
+        idx++;
+      }
+    }
+  }
+
+  if (pins.length === 0) createPins();
+}
+
+function createDomains() {
+  domains = [];
+  const rows = 3, cols = 14;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      domains.push({
+        rx: 22 + (c / (cols - 1)) * (nail.w - 65),
+        ry: -nail.h / 2 + 11 + r * 12,
+        angle: Math.random() * Math.PI * 2,
+        // ഓരോ ഡൊമെയ്‌നും അല്പം വ്യത്യസ്ത വേഗതയിൽ അലൈൻ ആകാൻ
+        resistance: 0.65 + Math.random() * 0.7
+      });
+    }
+  }
+}
+
+function createPins() {
+  pins = [];
+  // 3-4 തവണ ഉരയ്ക്കുമ്പോൾ പിന്നുകൾ ഓരോന്നായി റാൻഡമായി വരാൻ
+  const thresholds = [0.22, 0.32, 0.42, 0.52, 0.62, 0.72, 0.80, 0.88, 0.94];
+  // Shuffle thresholds randomly
+  for (let i = thresholds.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [thresholds[i], thresholds[j]] = [thresholds[j], thresholds[i]];
+  }
+
+  for (let i = 0; i < thresholds.length; i++) {
+    pins.push({
+      homeX: 0, homeY: 0,
+      x: 0, y: 0,
+      angle: (Math.random() - 0.5) * 0.7,
+      offsetX: (Math.random() - 0.5) * 76,
+      offsetY: (Math.random() - 0.5) * 14,
+      stuck: false,
+      threshold: thresholds[i]
+    });
+  }
+}
+
+function togglePolarity() {
+  magnet.polarity *= -1;
+  document.getElementById('btnPolarity').textContent =
+    magnet.polarity === 1 ? '🔄 ധ്രുവം: N-S (താഴെ: N)' : '🔄 ധ്രുവം: S-N (താഴെ: S)';
+}
+
+function startAutoRub() {
+  autoRubbing = true;
+  autoT = 0;
+  document.getElementById('hintPill').textContent = '▶️ കാന്തം ഇടത്തുനിന്ന് വലത്തോട്ട് പടിപടിയായി ഉരയ്ക്കുന്നു...';
+}
+
+function resetSim() {
+  autoRubbing = false;
+  createDomains();
+  createPins();
+  magnet.x = nail.x + nail.w * 0.35;
+  magnet.y = nail.y - 115;
+  document.getElementById('hintPill').textContent = '👆 കാന്തം Drag ചെയ്ത് ആണിയിൽ ഉരയ്ക്കുക';
+}
+
+// Pointer Dragging
+function getPos(e) {
+  const r = canvas.getBoundingClientRect();
+  const cx = e.touches ? e.touches[0].clientX : e.clientX;
+  const cy = e.touches ? e.touches[0].clientY : e.clientY;
+  return { x: cx - r.left, y: cy - r.top };
+}
+
+canvas.addEventListener('pointerdown', e => {
+  const p = getPos(e);
+  const dx = p.x - magnet.x, dy = p.y - magnet.y;
+  if (Math.hypot(dx, dy) < 95) {
+    autoRubbing = false;
+    magnet.dragging = true;
+    magnet.ox = dx;
+    magnet.oy = dy;
+    canvas.setPointerCapture(e.pointerId);
+  }
+});
+
+canvas.addEventListener('pointermove', e => {
+  if (!magnet.dragging) return;
+  const p = getPos(e);
+  const prevX = magnet.x;
+  magnet.x = Math.max(60, Math.min(W - 60, p.x - magnet.ox));
+  magnet.y = Math.max(55, Math.min(H - 60, p.y - magnet.oy));
+  applyMagnetEffect(magnet.x - prevX);
+});
+
+canvas.addEventListener('pointerup', () => { magnet.dragging = false; });
+
+function getMagnetBottomPole() {
+  const len = magnet.w * 0.45;
+  return {
+    x: magnet.x - Math.cos(magnet.angle) * len,
+    y: magnet.y - Math.sin(magnet.angle) * len
+  };
+}
+
+function applyMagnetEffect(vx) {
+  const pole = getMagnetBottomPole();
+  const dy = pole.y - nail.y;
+  if (Math.abs(dy) > 90) return;
+
+  // ചലനം (rubbing) ഉണ്ടെങ്കിൽ മാത്രമേ അലൈൻമെന്റ് നടക്കൂ; 3-4 തവണ ഉരയ്ക്കുമ്പോൾ പൂർണ്ണമാകുന്ന വേഗത
+  const moveSpeed = Math.min(Math.abs(vx), 7);
+  if (moveSpeed < 0.25) return;
+
+const movingRight = vx > 0;
+  let targetAngle;
+  if (magnet.polarity === 1) {
+    targetAngle = movingRight ? Math.PI : 0;
+  } else {
+    targetAngle = movingRight ? 0 : Math.PI;
+  }
+
+  if (!movingRight && !autoRubbing) {
+    document.getElementById('hintPill').textContent = '⚠️ കാന്തം ഒരു ദിശയിൽ മാത്രം ഉരയ്ക്കുക.';
+  }
+
+
+  domains.forEach(d => {
+    const worldX = nail.x + d.rx;
+    const worldY = nail.y + d.ry;
+    const dist = Math.hypot(pole.x - worldX, pole.y - worldY);
+    if (dist < 95) {
+      const proximity = 1 - dist / 95;
+      const strength = proximity * 0.013 * moveSpeed * d.resistance;
+      let diff = targetAngle - d.angle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      d.angle += diff * Math.min(0.18, strength);
+    }
+  });
+}
+
+function calcMagnetization() {
+  let sumCos = 0;
+  domains.forEach(d => { sumCos += Math.cos(d.angle); });
+  return sumCos / domains.length;
+}
+
+function update() {
+  // Auto rub animation (4 smooth passes)
+  if (autoRubbing) {
+    autoT += 0.016;
+    const cycle = autoT % 1;
+    const prevX = magnet.x;
+    if (cycle < 0.65) {
+      const u = cycle / 0.65;
+      magnet.x = nail.x + 20 + u * (nail.w - 10) + 45;
+      magnet.y = nail.y - 64;
+      applyMagnetEffect(magnet.x - prevX);
+    } else {
+      const u = (cycle - 0.65) / 0.35;
+      magnet.x = (nail.x + nail.w + 55) - u * (nail.w + 15);
+      magnet.y = nail.y - 64 - Math.sin(u * Math.PI) * 85;
+    }
+    const passNum = Math.min(4, Math.floor(autoT) + 1);
+    document.getElementById('hintPill').textContent = `▶️ ഉരയ്ക്കുന്നു... (${passNum} / 4 തവണ) — പിന്നുകൾ ഓരോന്നായി ആകർഷിക്കപ്പെടുന്നത് കാണൂ!`;
+
+    if (autoT >= 4.0) {
+      autoRubbing = false;
+      document.getElementById('hintPill').textContent = '✅ ആണി പൂർണ്ണമായും കാന്തമായി! ഇരുമ്പുപിന്നുകൾ അറ്റത്ത് ഒട്ടിപ്പിടിച്ചത് കാണൂ!';
+    }
+  }
+
+  // Update meter
+  const mag = calcMagnetization();
+  const magAbs = Math.min(1, Math.abs(mag));
+  const pct = Math.round(magAbs * 100);
+  document.getElementById('meterFill').style.width = pct + '%';
+  document.getElementById('meterPct').textContent = pct + '%';
+
+  // Update iron pins
+  const tipX = nail.x + nail.w + 22;
+  const tipY = nail.y;
+  const trayX = Math.min(W - 85, tipX + 60);
+  const trayY = H - 48;
+
+  let stuckIndex = 0;
+  pins.forEach(p => {
+    p.homeX = trayX + p.offsetX;
+    p.homeY = trayY + p.offsetY;
+    const shouldStick = magAbs >= p.threshold;
+    let tx = p.homeX, ty = p.homeY;
+    if (shouldStick) {
+      tx = tipX - 6 + (stuckIndex % 3) * 7;
+      ty = tipY + 12 + Math.floor(stuckIndex / 3) * 14;
+      stuckIndex++;
+    }
+    p.x += (tx - p.x) * 0.14;
+    p.y += (ty - p.y) * 0.14;
+    p.stuck = shouldStick;
+  });
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  const mag = calcMagnetization();
+  const magAbs = Math.abs(mag);
+
+  // 1. Draw Pins Tray
+  const trayX = Math.min(W - 85, nail.x + nail.w + 82);
+  ctx.fillStyle = '#e2e8f0';
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(trayX - 56, H - 36, 112, 16, 8);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#475569';
+  ctx.font = '700 11px "Noto Sans Malayalam", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('ഇരുമ്പുപിന്നുകൾ', trayX, H - 9);
+
+  // 2. Draw Iron Nail
+  const ng = ctx.createLinearGradient(0, nail.y - nail.h / 2, 0, nail.y + nail.h / 2);
+  ng.addColorStop(0, '#94a3b8');
+  ng.addColorStop(0.35, '#e2e8f0');
+  ng.addColorStop(0.7, '#94a3b8');
+  ng.addColorStop(1, '#64748b');
+
+  // Nail Head
+  ctx.fillStyle = ng;
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(nail.x - 16, nail.y - nail.h * 0.78, 22, nail.h * 1.56, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  // Nail Shaft + Pointed Tip
+  ctx.beginPath();
+  ctx.moveTo(nail.x + 6, nail.y - nail.h / 2);
+  ctx.lineTo(nail.x + nail.w - 22, nail.y - nail.h / 2);
+  ctx.lineTo(nail.x + nail.w + 26, nail.y);
+  ctx.lineTo(nail.x + nail.w - 22, nail.y + nail.h / 2);
+  ctx.lineTo(nail.x + 6, nail.y + nail.h / 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Cutaway inner window for domains
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+  ctx.beginPath();
+  ctx.roundRect(nail.x + 14, nail.y - nail.h / 2 + 5, nail.w - 48, nail.h - 10, 8);
+  ctx.fill();
+
+  // Draw Magnetic Domains
+  domains.forEach(d => {
+    ctx.save();
+    ctx.translate(nail.x + d.rx, nail.y + d.ry);
+    ctx.rotate(d.angle);
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(0, -3, 8, 6);
+    ctx.fillStyle = '#2563eb';
+    ctx.fillRect(-8, -3, 8, 6);
+    ctx.restore();
+  });
+
+  // Induced Pole Labels on Nail
+  if (magAbs > 0.35) {
+    ctx.globalAlpha = Math.min(1, (magAbs - 0.35) * 1.8);
+    ctx.font = '800 15px Plus Jakarta Sans';
+    ctx.textAlign = 'center';
+    const rightPole = mag > 0 ? 'N' : 'S';
+    const leftPole = mag > 0 ? 'S' : 'N';
+    ctx.fillStyle = leftPole === 'N' ? '#dc2626' : '#2563eb';
+    ctx.fillText(leftPole, nail.x - 5, nail.y - nail.h * 0.95);
+    ctx.fillStyle = rightPole === 'N' ? '#dc2626' : '#2563eb';
+    ctx.fillText(rightPole, nail.x + nail.w + 10, nail.y - nail.h * 0.72);
+    ctx.globalAlpha = 1;
+  }
+
+  // 3. Draw Iron Pins
+  pins.forEach(p => {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.stuck ? 1.45 : p.angle);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(-10, -1.5, 20, 3);
+    ctx.beginPath();
+    ctx.arc(-10, 0, 3, 0, Math.PI * 2);
+    ctx.fillStyle = '#1e293b';
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // 4. Draw Draggable Bar Magnet
+  ctx.save();
+  ctx.translate(magnet.x, magnet.y);
+  ctx.rotate(magnet.angle);
+
+  const glow = ctx.createRadialGradient(-magnet.w * 0.45, 0, 4, -magnet.w * 0.45, 0, 58);
+  glow.addColorStop(0, magnet.polarity === 1 ? 'rgba(220,38,38,0.22)' : 'rgba(37,99,235,0.22)');
+  glow.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(-magnet.w * 0.45, 0, 58, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetY = 6;
+
+  ctx.fillStyle = magnet.polarity === 1 ? '#dc2626' : '#2563eb';
+  ctx.beginPath();
+  ctx.roundRect(-magnet.w / 2, -magnet.h / 2, magnet.w / 2, magnet.h, [8, 0, 0, 8]);
+  ctx.fill();
+
+  ctx.fillStyle = magnet.polarity === 1 ? '#2563eb' : '#dc2626';
+  ctx.beginPath();
+  ctx.roundRect(0, -magnet.h / 2, magnet.w / 2, magnet.h, [0, 8, 8, 0]);
+  ctx.fill();
+
+  ctx.shadowColor = 'transparent';
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.fillRect(-magnet.w / 2 + 4, -magnet.h / 2 + 4, magnet.w - 8, 8);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 18px Plus Jakarta Sans';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(magnet.polarity === 1 ? 'N' : 'S', -magnet.w / 4, 1);
+  ctx.fillText(magnet.polarity === 1 ? 'S' : 'N', magnet.w / 4, 1);
+
+  ctx.restore();
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener('resize', resize);
+resize();
+loop();
+</script>
+</body>
+</html>
