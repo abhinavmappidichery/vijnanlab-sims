@@ -689,13 +689,18 @@
         <filter id="sphereShadow" x="-25%" y="-25%" width="150%" height="150%">
           <feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#0f172a" flood-opacity="0.16" />
         </filter>
+
+        <!-- Clean clip boundary above the ruler -->
+        <clipPath id="fieldClip">
+          <rect x="40" y="6" width="920" height="284" />
+        </clipPath>
       </defs>
 
       <!-- Subtle Horizontal Axis Line -->
       <line x1="80" y1="165" x2="920" y2="165" stroke="#cbd5e1" stroke-width="1.6" stroke-dasharray="6 6" />
 
-      <!-- Exact 2D Coulomb Electric Field Lines (RK2 Integrated) -->
-      <g id="field-lines-layer"></g>
+      <!-- Exact 2D Coulomb Electric Field Lines (Symmetric Adaptive RK2) -->
+      <g id="field-lines-layer" clip-path="url(#fieldClip)"></g>
 
       <!-- Distance Dimension Line (Between vertical dashed center lines) -->
       <g id="distance-layer">
@@ -833,6 +838,11 @@
     const TRACK_Y = 165;
     const MIN_R_M = 0.5;
     const MAX_R_M = 5.0;
+
+    // Even ray counts keep field lines strictly mirror-symmetric across the horizontal axis
+    // and prevent shooting a ray directly along 0°/180° into the neutral point.
+    const FIELD_LINE_COUNTS = [0, 4, 4, 6, 8, 8, 10, 10, 12, 12, 12];
+    let lastFieldKey = '';
 
     // Physics State (default gives exact 0.027 N)
     let q1 = 4;                    // integer -10 to +10 μC
@@ -1272,7 +1282,7 @@
     window.addEventListener('pointercancel', () => { activeDrag = null; });
 
     /* =========================================================================
-       EXACT 2D COULOMB ELECTRIC FIELD LINES (RK2 STREAMLINE INTEGRATION)
+       EXACT 2D COULOMB ELECTRIC FIELD LINES (SYMMETRIC ADAPTIVE RK2)
        ========================================================================= */
     function sampleField(px, py, sx1, sx2) {
       let ex = 0;
@@ -1298,60 +1308,123 @@
       return { ex, ey };
     }
 
-    function traceFieldLine(startX, startY, dirSign, sx1, sx2, color) {
-      const step = 7;
-      const maxSteps = 95;
+    function traceFieldLine(startX, startY, dirSign, selfIdx, sx1, sx2, color) {
+      const maxSteps = 700;
+      const sxSelf = selfIdx === 1 ? sx1 : sx2;
+      const sxOther = selfIdx === 1 ? sx2 : sx1;
+      const hasOther = (selfIdx === 1 ? q2 : q1) !== 0;
+
       let px = startX;
       let py = startY;
       let dStr = `M ${px.toFixed(1)} ${py.toFixed(1)}`;
       const pts = [{ x: px, y: py }];
+      let hitOther = false;
 
       for (let i = 0; i < maxSteps; i++) {
         const s1 = sampleField(px, py, sx1, sx2);
         const m1 = Math.hypot(s1.ex, s1.ey);
         if (m1 < 1e-6) break;
 
-        const mx = px + dirSign * (s1.ex / m1) * (step * 0.5);
-        const my = py + dirSign * (s1.ey / m1) * (step * 0.5);
-        const s2 = sampleField(mx, my, sx1, sx2);
-        const m2 = Math.hypot(s2.ex, s2.ey);
+        const ux = dirSign * (s1.ex / m1);
+        const uy = dirSign * (s1.ey / m1);
+
+        const dSelf = Math.hypot(px - sxSelf, py - TRACK_Y);
+        const dOther = hasOther ? Math.hypot(px - sxOther, py - TRACK_Y) : 9999;
+        let step = (dSelf < 95 || dOther < 95) ? 2.2 : 3.6;
+
+        let mx = px + ux * step * 0.5;
+        let my = py + uy * step * 0.5;
+        let s2 = sampleField(mx, my, sx1, sx2);
+        let m2 = Math.hypot(s2.ex, s2.ey);
         if (m2 < 1e-6) break;
 
-        px += dirSign * (s2.ex / m2) * step;
-        py += dirSign * (s2.ey / m2) * step;
+        let vx = dirSign * (s2.ex / m2);
+        let vy = dirSign * (s2.ey / m2);
 
-        // Bounds check
-        if (px < 40 || px > 960 || py < 10 || py > 290) break;
+        // Halve step where field direction bends sharply (e.g. near neutral point)
+        if (ux * vx + uy * vy < 0.992) {
+          step *= 0.45;
+          mx = px + ux * step * 0.5;
+          my = py + uy * step * 0.5;
+          s2 = sampleField(mx, my, sx1, sx2);
+          m2 = Math.hypot(s2.ex, s2.ey);
+          if (m2 < 1e-6) break;
+          vx = dirSign * (s2.ex / m2);
+          vy = dirSign * (s2.ey / m2);
+        }
 
-        // Stop when reaching either sphere center
-        const dist1 = Math.hypot(px - sx1, py - TRACK_Y);
-        const dist2 = Math.hypot(px - sx2, py - TRACK_Y);
-        if (dist1 < 33 || dist2 < 33) {
-          dStr += ` L ${px.toFixed(1)} ${py.toFixed(1)}`;
-          pts.push({ x: px, y: py });
-          break;
+        px += vx * step;
+        py += vy * step;
+
+        // Generous physics box lets dipole loops curve smoothly outside the visible clip
+        if (px < -350 || px > 1350 || py < -350 || py > 680) break;
+
+        if (i > 4) {
+          if (hasOther && Math.hypot(px - sxOther, py - TRACK_Y) < 32.5) {
+            dStr += ` L ${px.toFixed(1)} ${py.toFixed(1)}`;
+            pts.push({ x: px, y: py });
+            hitOther = true;
+            break;
+          }
+          if (Math.hypot(px - sxSelf, py - TRACK_Y) < 32.5) break;
         }
 
         dStr += ` L ${px.toFixed(1)} ${py.toFixed(1)}`;
         pts.push({ x: px, y: py });
       }
 
-      if (pts.length < 4) return '';
+      if (pts.length < 6) return { svg: '', hitOther };
 
-      // Place tiny directional arrowhead near midpoint pointing from + toward −
-      const midIdx = Math.floor(pts.length * 0.45);
-      const pA = pts[Math.max(0, midIdx - 1)];
-      const pB = pts[Math.min(pts.length - 1, midIdx + 1)];
-      const vx = dirSign > 0 ? (pB.x - pA.x) : (pA.x - pB.x);
-      const vy = dirSign > 0 ? (pB.y - pA.y) : (pA.y - pB.y);
-      const ang = (Math.atan2(vy, vx) * 180) / Math.PI;
+      // Place arrowheads symmetrically inside visible segments above the ruler
+      const arrows = [];
+      let run = [];
+      const flushRun = () => {
+        if (run.length >= 10) {
+          let chosen = Math.floor(run.length * 0.5);
+          if (!hitOther) {
+            let acc = 0;
+            for (let k = 1; k < run.length; k++) {
+              acc += Math.hypot(run[k].x - run[k - 1].x, run[k].y - run[k - 1].y);
+              if (acc >= 58) { chosen = k; break; }
+            }
+          }
+          const pA = run[Math.max(0, chosen - 1)];
+          const pB = run[Math.min(run.length - 1, chosen + 1)];
+          const pM = run[chosen];
+          const avx = dirSign > 0 ? (pB.x - pA.x) : (pA.x - pB.x);
+          const avy = dirSign > 0 ? (pB.y - pA.y) : (pA.y - pB.y);
+          const ang = (Math.atan2(avy, avx) * 180) / Math.PI;
+          arrows.push(
+            `<polygon points="4.8,0 -3.6,-3.2 -3.6,3.2" fill="${color}" opacity="0.72"
+                      transform="translate(${pM.x.toFixed(1)}, ${pM.y.toFixed(1)}) rotate(${ang.toFixed(1)})" />`
+          );
+        }
+        run = [];
+      };
 
-      return `<path d="${dStr}" fill="none" stroke="${color}" stroke-width="1.5" opacity="0.42" />
-              <polygon points="4.5,0 -3.5,-3 -3.5,3" fill="${color}" opacity="0.65"
-                       transform="translate(${pts[midIdx].x.toFixed(1)}, ${pts[midIdx].y.toFixed(1)}) rotate(${ang.toFixed(1)})" />`;
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        const inView = p.x >= 58 && p.x <= 942 && p.y >= 20 && p.y <= 278;
+        const clearSpheres = Math.hypot(p.x - sx1, p.y - TRACK_Y) > 46 && Math.hypot(p.x - sx2, p.y - TRACK_Y) > 46;
+        if (inView && clearSpheres) {
+          run.push(p);
+        } else {
+          flushRun();
+        }
+      }
+      flushRun();
+
+      return {
+        hitOther,
+        svg: `<path d="${dStr}" fill="none" stroke="${color}" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round" opacity="0.46" />${arrows.join('')}`
+      };
     }
 
     function renderFieldLines(sx1, sx2) {
+      const key = `${toggleField.checked}|${q1}|${q2}|${sx1.toFixed(1)}|${sx2.toFixed(1)}`;
+      if (key === lastFieldKey) return;
+      lastFieldKey = key;
+
       if (!toggleField.checked || (q1 === 0 && q2 === 0)) {
         fieldLinesLayer.innerHTML = '';
         return;
@@ -1361,25 +1434,33 @@
       const isUnlike = q1 * q2 < 0;
       const lineColor = isUnlike ? '#4f46e5' : (q1 > 0 || q2 > 0 ? '#dc2626' : '#2563eb');
 
-      // Seed rays from sphere 1
-      if (q1 !== 0) {
-        const n1 = Math.min(10, 4 + Math.round(Math.abs(q1) * 0.6));
-        const dir1 = q1 > 0 ? 1 : -1;
-        for (let i = 0; i < n1; i++) {
-          const ang = (i / n1) * Math.PI * 2 + 0.15;
-          html += traceFieldLine(sx1 + Math.cos(ang) * 35, TRACK_Y + Math.sin(ang) * 35, dir1, sx1, sx2, lineColor);
-        }
-      }
+      // Always seed from the stronger charge first; for unlike pairs skip overlapping return lines
+      const primaryIs1 = Math.abs(q1) >= Math.abs(q2);
+      const order = primaryIs1 ? [1, 2] : [2, 1];
 
-      // Seed rays from sphere 2 (avoid duplicate loops on unlike dipole if q1 already emitted them)
-      if (q2 !== 0 && (!isUnlike || Math.abs(q2) > Math.abs(q1))) {
-        const n2 = Math.min(10, 4 + Math.round(Math.abs(q2) * 0.6));
-        const dir2 = q2 > 0 ? 1 : -1;
-        for (let i = 0; i < n2; i++) {
-          const ang = (i / n2) * Math.PI * 2 + 0.15;
-          html += traceFieldLine(sx2 + Math.cos(ang) * 35, TRACK_Y + Math.sin(ang) * 35, dir2, sx1, sx2, lineColor);
+      order.forEach((idx, orderPos) => {
+        const q = idx === 1 ? q1 : q2;
+        if (q === 0) return;
+
+        const sx = idx === 1 ? sx1 : sx2;
+        const n = FIELD_LINE_COUNTS[Math.abs(q)];
+        const dir = q > 0 ? 1 : -1;
+
+        for (let i = 0; i < n; i++) {
+          const ang = ((i + 0.5) / n) * Math.PI * 2;
+          const res = traceFieldLine(
+            sx + Math.cos(ang) * 34,
+            TRACK_Y + Math.sin(ang) * 34,
+            dir,
+            idx,
+            sx1,
+            sx2,
+            lineColor
+          );
+          if (orderPos === 1 && isUnlike && res.hitOther) continue;
+          html += res.svg;
         }
-      }
+      });
 
       fieldLinesLayer.innerHTML = html;
     }
