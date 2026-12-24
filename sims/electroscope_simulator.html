@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gold-Leaf Electroscope Simulator</title>
+  <style>
+    /* =========================================================================
+       ULTRA-CLEAN FULL-VIEWPORT CLASSROOM PROJECTOR STYLES
+       Zero external dependencies | Pure visual concept | No numbers anywhere
+       ========================================================================= */
+    :root {
+      --bg-center: #ffffff;
+      --bg-edge: #f8fafc;
+      --surface: rgba(255, 255, 255, 0.92);
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --pos: #dc2626;
+      --pos-bg: #fef2f2;
+      --neg: #2563eb;
+      --neg-bg: #eff6ff;
+      --neu: #94a3b8;
+      --neu-bg: #f1f5f9;
+      --earth: #16a34a;
+      --earth-bg: #f0fdf4;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --indigo: #4f46e5;
+      --indigo-bg: #eef2ff;
+      --shadow-dock: 0 10px 30px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.04);
+      --shadow-pill: 0 4px 14px rgba(15, 23, 42, 0.06);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at 50% 42%, var(--bg-center) 0%, var(--bg-edge) 100%);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Full-viewport stage container */
+    .stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 12px 76px;
+    }
+
+    #electroscope-svg {
+      width: 100%;
+      height: 100%;
+      max-width: 1180px;
+      max-height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    #charged-rod-group {
+      cursor: grab;
+      transition: filter 0.15s ease;
+    }
+
+    #charged-rod-group:hover {
+      filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.16));
+    }
+
+    #charged-rod-group:active {
+      cursor: grabbing;
+    }
+
+    /* Minimal floating top-right status pill (NO header bar) */
+    .status-pill {
+      position: fixed;
+      top: 14px;
+      right: 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-pill);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: var(--text);
+      z-index: 20;
+      transition: all 0.2s ease;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--neu);
+      box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.22);
+      transition: all 0.2s ease;
+    }
+
+    .status-pill.neutral .status-dot { background: var(--neu); box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.22); }
+    .status-pill.induction .status-dot { background: var(--indigo); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2); }
+    .status-pill.conduction .status-dot { background: var(--amber); box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.22); }
+    .status-pill.charged-pos .status-dot { background: var(--pos); box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2); }
+    .status-pill.charged-neg .status-dot { background: var(--neg); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2); }
+    .status-pill.earthed .status-dot { background: var(--earth); box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.22); }
+
+    /* Minimal floating bottom control dock */
+    .control-dock {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: calc(100vw - 24px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-dock);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      z-index: 20;
+    }
+
+    .dock-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .dock-divider {
+      width: 1px;
+      height: 22px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    /* Polarity segmented control */
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .seg-btn:hover { color: var(--text); }
+    .seg-btn.active-pos { background: var(--pos); color: #fff; box-shadow: 0 1px 4px rgba(220, 38, 38, 0.35); }
+    .seg-btn.active-neg { background: var(--neg); color: #fff; box-shadow: 0 1px 4px rgba(37, 99, 235, 0.35); }
+    .seg-btn.active-neu { background: #64748b; color: #fff; box-shadow: 0 1px 4px rgba(100, 116, 139, 0.35); }
+
+    /* Strength slider group (NO numeric value shown) */
+    .strength-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 4px;
+    }
+
+    .strength-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-right: 2px;
+    }
+
+    .step-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 800;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .step-btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+    .step-btn:active { transform: scale(0.92); }
+
+    input[type="range"].strength-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 78px;
+      height: 5px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].strength-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--text);
+      border: 2px solid #fff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
+      cursor: pointer;
+    }
+
+    /* Action buttons */
+    .act-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      font-size: 0.77rem;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+
+    .act-btn:hover { background: #e2e8f0; }
+    .act-btn:active { transform: scale(0.96); }
+    .act-btn.near { background: var(--indigo-bg); color: var(--indigo); border-color: #c7d2fe; }
+    .act-btn.touch { background: var(--amber-bg); color: #b45309; border-color: #fcd34d; }
+    .act-btn.earth { background: var(--earth-bg); color: #15803d; border-color: #bbf7d0; }
+    .act-btn.earth.active { background: var(--earth); color: #fff; border-color: #15803d; box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.22); }
+    .act-btn.reset { background: #fff; color: var(--text-muted); border-color: var(--border-strong); }
+
+    /* Minimal toggle pills */
+    .toggle-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+
+    .toggle-chip:hover { background: #e2e8f0; }
+    .toggle-chip input { accent-color: var(--text); width: 13px; height: 13px; cursor: pointer; }
+    .toggle-chip.active { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+
+    /* Responsive dock wrapping on smaller viewports */
+    @media (max-width: 980px) {
+      .control-dock {
+        border-radius: 18px;
+        padding: 8px 10px;
+        gap: 6px;
+        bottom: 10px;
+      }
+      .dock-divider { display: none; }
+      .stage { padding-bottom: 120px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Floating Top-Right Status Pill (No Header Bar) -->
+  <div id="status-pill" class="status-pill neutral">
+    <span class="status-dot"></span>
+    <span id="status-text">Neutral</span>
+  </div>
+
+  <!-- Full-Viewport Interactive Electroscope Canvas -->
+  <main class="stage">
+    <svg id="electroscope-svg" viewBox="0 0 900 580" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <!-- Brass Disc & Rod Metallic Gradients -->
+        <linearGradient id="brassDiscTop" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fef08a" />
+          <stop offset="45%" stop-color="#f59e0b" />
+          <stop offset="100%" stop-color="#b45309" />
+        </linearGradient>
+        <linearGradient id="brassDiscEdge" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#78350f" />
+          <stop offset="28%" stop-color="#f59e0b" />
+          <stop offset="65%" stop-color="#fef08a" />
+          <stop offset="100%" stop-color="#78350f" />
+        </linearGradient>
+        <linearGradient id="brassRodGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#b45309" />
+          <stop offset="35%" stop-color="#fde047" />
+          <stop offset="70%" stop-color="#f59e0b" />
+          <stop offset="100%" stop-color="#92400e" />
+        </linearGradient>
+
+        <!-- Gold Leaf Shimmer Gradient -->
+        <linearGradient id="goldLeafGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fef9c3" />
+          <stop offset="50%" stop-color="#facc15" />
+          <stop offset="100%" stop-color="#ca8a04" />
+        </linearGradient>
+
+        <!-- Insulator Rubber Plug Gradients -->
+        <linearGradient id="plugGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#1e293b" />
+          <stop offset="36%" stop-color="#475569" />
+          <stop offset="100%" stop-color="#0f172a" />
+        </linearGradient>
+        <linearGradient id="collarGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#475569" />
+          <stop offset="42%" stop-color="#94a3b8" />
+          <stop offset="100%" stop-color="#334155" />
+        </linearGradient>
+
+        <!-- Translucent Glass Bottle Gradients -->
+        <linearGradient id="glassBodyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.34" />
+          <stop offset="18%" stop-color="#e0f2fe" stop-opacity="0.14" />
+          <stop offset="82%" stop-color="#e0f2fe" stop-opacity="0.14" />
+          <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0.34" />
+        </linearGradient>
+        <linearGradient id="glassBaseGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.46" />
+          <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0.20" />
+        </linearGradient>
+
+        <!-- Steel-Grey Inner Metal Foil -->
+        <linearGradient id="metalFoilGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#64748b" />
+          <stop offset="48%" stop-color="#cbd5e1" />
+          <stop offset="100%" stop-color="#64748b" />
+        </linearGradient>
+
+        <!-- Draggable Charged Rod Tints -->
+        <linearGradient id="rodPosGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#fee2e2" />
+          <stop offset="45%" stop-color="#fca5a5" />
+          <stop offset="100%" stop-color="#f87171" />
+        </linearGradient>
+        <linearGradient id="rodNegGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#dbeafe" />
+          <stop offset="45%" stop-color="#93c5fd" />
+          <stop offset="100%" stop-color="#60a5fa" />
+        </linearGradient>
+        <linearGradient id="rodNeuGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#f1f5f9" />
+          <stop offset="50%" stop-color="#cbd5e1" />
+          <stop offset="100%" stop-color="#94a3b8" />
+        </linearGradient>
+        <linearGradient id="handleGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#475569" />
+          <stop offset="50%" stop-color="#1e293b" />
+          <stop offset="100%" stop-color="#0f172a" />
+        </linearGradient>
+
+        <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+          <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.14" />
+        </filter>
+      </defs>
+
+      <!-- ==================== ELECTROSCOPE (Centered at x = 450) ==================== -->
+      <g id="electroscope-body">
+        <!-- Soft base shadow on lab bench -->
+        <ellipse cx="450" cy="516" rx="136" ry="15" fill="#cbd5e1" opacity="0.45" />
+
+        <!-- Flat elliptical glass bottom base -->
+        <ellipse cx="450" cy="500" rx="124" ry="18" fill="url(#glassBaseGrad)" stroke="#475569" stroke-width="1.6" />
+
+        <!-- Curved Steel-Grey Inner Metal Foil Strips (Left & Right lower walls) -->
+        <path d="M 326 382 Q 345 394 358 402 L 358 504 Q 338 500 326 494 Z"
+              fill="url(#metalFoilGrad)" stroke="#475569" stroke-width="1.4" />
+        <path d="M 574 382 Q 555 394 542 402 L 542 504 Q 562 500 574 494 Z"
+              fill="url(#metalFoilGrad)" stroke="#475569" stroke-width="1.4" />
+
+        <!-- Permanent Left Earth Wire connected to Metal Foil -->
+        <g id="earth-foil-wire" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round" fill="none">
+          <path d="M 326 462 L 260 462 L 260 502" />
+          <line x1="241" y1="502" x2="279" y2="502" />
+          <line x1="248" y1="510" x2="272" y2="510" />
+          <line x1="254" y1="518" x2="266" y2="518" />
+        </g>
+
+        <!-- Vertical Brass Rod (Stem) -->
+        <rect x="443" y="160" width="14" height="218" rx="2"
+              fill="url(#brassRodGrad)" stroke="#92400e" stroke-width="1.3" />
+        <!-- Pivot Block Crossbar -->
+        <rect x="434" y="372" width="32" height="9" rx="3"
+              fill="url(#brassDiscEdge)" stroke="#92400e" stroke-width="1.2" />
+
+        <!-- Gold Leaves (Hinged at (445, 381) and (455, 381)) -->
+        <g id="left-leaf-group" transform="rotate(2 445 381)">
+          <polygon points="445,381 436,381 431,464 445,468"
+                   fill="url(#goldLeafGrad)" stroke="#a16207" stroke-width="1.3" stroke-linejoin="round" />
+        </g>
+        <g id="right-leaf-group" transform="rotate(-2 455 381)">
+          <polygon points="455,381 464,381 469,464 455,468"
+                   fill="url(#goldLeafGrad)" stroke="#a16207" stroke-width="1.3" stroke-linejoin="round" />
+        </g>
+
+        <!-- Dark Matte Rubber Insulator Plug + Subtle Grey Inner Collar -->
+        <rect x="435" y="256" width="30" height="26" rx="3" fill="url(#collarGrad)" stroke="#1e293b" stroke-width="1.2" />
+        <path d="M 398 220 L 502 220 L 495 262 Q 450 272 405 262 Z"
+              fill="url(#plugGrad)" stroke="#0f172a" stroke-width="1.6" />
+        <ellipse cx="450" cy="220" rx="56" ry="12" fill="url(#plugGrad)" stroke="#0f172a" stroke-width="1.6" />
+        <rect x="437" y="182" width="26" height="39" rx="2" fill="url(#collarGrad)" stroke="#1e293b" stroke-width="1.3" />
+
+        <!-- Glass Bottle Body -->
+        <path d="M 398 232
+                 L 398 258
+                 Q 398 280 366 296
+                 Q 326 314 326 346
+                 L 326 496
+                 Q 326 518 450 518
+                 Q 574 518 574 496
+                 L 574 346
+                 Q 574 314 534 296
+                 Q 502 280 502 258
+                 L 502 232"
+              fill="url(#glassBodyGrad)" stroke="#334155" stroke-width="2.4" stroke-linejoin="round" />
+
+        <!-- Curved White Specular Highlights along Left Shoulder -->
+        <path d="M 342 338 Q 342 316 374 302" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" opacity="0.74" />
+        <line x1="342" y1="350" x2="342" y2="394" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" opacity="0.65" />
+        <line x1="558" y1="344" x2="558" y2="480" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.4" />
+
+        <!-- Gleaming Horizontal Brass Disc (cx=450, cy=155) -->
+        <g id="brass-disc-group" filter="url(#softShadow)">
+          <!-- Brass collar beneath disc -->
+          <rect x="439" y="168" width="22" height="15" rx="2" fill="url(#brassDiscEdge)" stroke="#78350f" stroke-width="1.3" />
+          <!-- Side rim thickness -->
+          <path d="M 366 155 L 366 167 A 84 15 0 0 0 534 167 L 534 155 Z"
+                fill="url(#brassDiscEdge)" stroke="#78350f" stroke-width="1.6" />
+          <!-- Top beveled ellipse -->
+          <ellipse cx="450" cy="155" rx="84" ry="15" fill="url(#brassDiscTop)" stroke="#78350f" stroke-width="1.6" />
+          <!-- Specular gleam -->
+          <ellipse cx="428" cy="151" rx="38" ry="4.5" fill="#fef9c3" opacity="0.72" />
+        </g>
+      </g>
+
+      <!-- ==================== TEMPORARY RIGHT-SIDE EARTHING WIRE ==================== -->
+      <g id="disc-earth-visual" opacity="0" style="transition: opacity 0.22s ease;">
+        <path d="M 533 159 L 626 159 L 626 248" fill="none" stroke="#16a34a" stroke-width="3" stroke-dasharray="6 4" />
+        <circle cx="533" cy="159" r="7" fill="#22c55e" stroke="#14532d" stroke-width="2" />
+        <g stroke="#15803d" stroke-width="2.5" stroke-linecap="round">
+          <line x1="607" y1="248" x2="645" y2="248" />
+          <line x1="614" y1="256" x2="638" y2="256" />
+          <line x1="620" y1="264" x2="632" y2="264" />
+        </g>
+        <text x="626" y="284" text-anchor="middle" font-size="13" font-weight="700" fill="#15803d">Earth</text>
+      </g>
+
+      <!-- ==================== CONTACT FLASH GLOW LAYER ==================== -->
+      <g id="flash-layer"></g>
+
+      <!-- ==================== ANIMATED e⁻ PARTICLES LAYER ==================== -->
+      <g id="electrons-layer"></g>
+
+      <!-- ==================== CHARGE GLYPHS LAYER (NO NUMBERS) ==================== -->
+      <g id="charges-layer">
+        <g id="disc-charges"></g>
+        <g id="stem-charges"></g>
+        <g id="left-leaf-charges"></g>
+        <g id="right-leaf-charges"></g>
+        <g id="foil-charges"></g>
+      </g>
+
+      <!-- ==================== 2-PHASE GREY NEUTRALIZATION LAYER ==================== -->
+      <g id="neutralize-layer"></g>
+
+      <!-- ==================== DRAGGABLE CHARGED ROD ==================== -->
+      <g id="charged-rod-group" transform="translate(36, 44)">
+        <!-- Soft drop shadow -->
+        <rect x="3" y="6" width="248" height="38" rx="19" fill="#0f172a" opacity="0.11" />
+        <!-- Insulated grip handle on left end -->
+        <rect x="0" y="2" width="46" height="34" rx="10" fill="url(#handleGrad)" stroke="#0f172a" stroke-width="1.6" />
+        <line x1="13" y1="6" x2="13" y2="32" stroke="#475569" stroke-width="2" />
+        <line x1="23" y1="6" x2="23" y2="32" stroke="#475569" stroke-width="2" />
+        <line x1="33" y1="6" x2="33" y2="32" stroke="#475569" stroke-width="2" />
+        <!-- Sleek 3D cylindrical rod body -->
+        <rect id="rod-body" x="42" y="0" width="210" height="38" rx="19"
+              fill="url(#rodPosGrad)" stroke="#dc2626" stroke-width="2" />
+        <!-- Cylindrical white specular highlight -->
+        <rect x="52" y="5" width="190" height="6.5" rx="3.2" fill="#ffffff" opacity="0.48" />
+        <!-- Dense 2-row staggered circular charge glyphs inside rod -->
+        <g id="rod-charges"></g>
+      </g>
+
+      <!-- ==================== TOGGLEABLE TEXTBOOK ENGLISH LABELS ==================== -->
+      <g id="diagram-labels" font-size="14" font-weight="600" fill="#334155">
+        <!-- Brass disc -->
+        <line x1="538" y1="155" x2="646" y2="155" stroke="#64748b" stroke-width="1.3" />
+        <circle cx="538" cy="155" r="2.6" fill="#64748b" />
+        <text x="655" y="160">Brass disc</text>
+
+        <!-- Insulator plug -->
+        <line x1="504" y1="240" x2="646" y2="240" stroke="#64748b" stroke-width="1.3" />
+        <circle cx="504" cy="240" r="2.6" fill="#64748b" />
+        <text x="655" y="245">Insulator plug</text>
+
+        <!-- Glass bottle -->
+        <line x1="576" y1="334" x2="646" y2="334" stroke="#64748b" stroke-width="1.3" />
+        <circle cx="576" cy="334" r="2.6" fill="#64748b" />
+        <text x="655" y="339">Glass bottle</text>
+
+        <!-- Brass rod -->
+        <line x1="459" y1="362" x2="646" y2="362" stroke="#64748b" stroke-width="1.3" />
+        <circle cx="459" cy="362" r="2.6" fill="#64748b" />
+        <text x="655" y="367">Brass rod</text>
+
+        <!-- Gold leaf -->
+        <line x1="471" y1="428" x2="646" y2="428" stroke="#64748b" stroke-width="1.3" />
+        <circle cx="471" cy="428" r="2.6" fill="#64748b" />
+        <text x="655" y="433">Gold leaf</text>
+
+        <!-- Metal foil -->
+        <line x1="340" y1="436" x2="232" y2="436" stroke="#64748b" stroke-width="1.3" />
+        <circle cx="340" cy="436" r="2.6" fill="#64748b" />
+        <text x="223" y="441" text-anchor="end">Metal foil</text>
+
+        <!-- Earth -->
+        <text x="260" y="542" text-anchor="middle">Earth</text>
+      </g>
+    </svg>
+  </main>
+
+  <!-- Minimal Floating Bottom Control Dock -->
+  <nav class="control-dock" aria-label="Electroscope controls">
+    <!-- Polarity Switch -->
+    <div class="segmented">
+      <button id="btn-pos" class="seg-btn active-pos" onclick="setPolarity(1)">+ Positive</button>
+      <button id="btn-neg" class="seg-btn" onclick="setPolarity(-1)">&minus; Negative</button>
+      <button id="btn-neu" class="seg-btn" onclick="setPolarity(0)">Neutral</button>
+    </div>
+
+    <div class="dock-divider"></div>
+
+    <!-- Charge Strength (NO numbers displayed) -->
+    <div class="strength-group">
+      <span class="strength-label">Strength</span>
+      <button class="step-btn" onclick="stepStrength(-2)" aria-label="Decrease strength">&minus;</button>
+      <input id="strength-slider" class="strength-slider" type="range" min="0" max="14" step="2" value="10" aria-label="Charge strength" />
+      <button class="step-btn" onclick="stepStrength(2)" aria-label="Increase strength">+</button>
+    </div>
+
+    <div class="dock-divider"></div>
+
+    <!-- Action Buttons -->
+    <div class="dock-group">
+      <button class="act-btn near" onclick="moveRodTo(0.84)">Bring Near</button>
+      <button class="act-btn touch" onclick="moveRodTo(1.0)">Touch</button>
+      <button class="act-btn" onclick="moveRodTo(0.0)">Pull Away</button>
+      <button id="btn-earth" class="act-btn earth" onclick="toggleEarth()">Earth Disc</button>
+      <button class="act-btn reset" onclick="resetLab()">Reset</button>
+    </div>
+
+    <div class="dock-divider"></div>
+
+    <!-- Minimal Toggles -->
+    <div class="dock-group">
+      <label class="toggle-chip">
+        <input type="checkbox" id="toggle-labels" checked />
+        <span>Labels</span>
+      </label>
+      <label class="toggle-chip" id="slowmo-chip">
+        <input type="checkbox" id="toggle-slowmo" />
+        <span>Slow-Mo</span>
+      </label>
+      <label class="toggle-chip">
+        <input type="checkbox" id="toggle-eflow" checked />
+        <span>e<sup>&minus;</sup> Flow</span>
+      </label>
+    </div>
+  </nav>
+
+  <script>
+    /* =========================================================================
+       GOLD-LEAF ELECTROSCOPE SIMULATOR — CONCEPTUAL PHYSICS ENGINE
+       Hidden internal integers (-14..+14) | Zero numbers shown in UI or SVG
+       ========================================================================= */
+
+    // --- Hidden Internal Physics State ---
+    let rodCharge = 10;      // integer -14 to +14 (default +10)
+    let elecCharge = 0;      // permanent net charge on electroscope (-14 to +14)
+    let earthed = false;     // temporary right-side disc earthing wire state
+
+    let qInduced = 0;
+    let qDisc = 0;
+    let qLeaves = 0;
+    let qFoil = 0;
+    let prevQLeaves = 0;
+    let prevInduced = 0;
+
+    // Rod position & touch hysteresis
+    let prox = 0;            // smooth 0 (far) to 1 (touching disc)
+    let targetProx = null;   // smooth interpolation target
+    let isContacted = false; // prevents repeated conduction triggers while holding touch
+    let lastTouchTime = 0;
+
+    // Rod endpoints in SVG coordinates (tip x = rodX + 252, disc left rim = 366, y = 155)
+    const ROD_FAR = { x: 36, y: 44 };
+    const ROD_TOUCH = { x: 120, y: 132 }; // Right tip (372, 151) meets Brass Disc rim
+
+    // Gold leaf damped spring physics
+    let theta = 2.0;
+    let omega = 0.0;
+
+    // Visual particle pools
+    const electrons = [];
+    const neutralParticles = [];
+    let flashTimer = 0;
+    let flashPos = { x: 372, y: 152 };
+
+    // DOM references
+    const svg = document.getElementById('electroscope-svg');
+    const rodGroup = document.getElementById('charged-rod-group');
+    const rodBody = document.getElementById('rod-body');
+    const rodChargesG = document.getElementById('rod-charges');
+
+    const leftLeafGroup = document.getElementById('left-leaf-group');
+    const rightLeafGroup = document.getElementById('right-leaf-group');
+    const discEarthVisual = document.getElementById('disc-earth-visual');
+
+    const discChargesG = document.getElementById('disc-charges');
+    const stemChargesG = document.getElementById('stem-charges');
+    const leftLeafChargesG = document.getElementById('left-leaf-charges');
+    const rightLeafChargesG = document.getElementById('right-leaf-charges');
+    const foilChargesG = document.getElementById('foil-charges');
+
+    const electronsLayer = document.getElementById('electrons-layer');
+    const neutralizeLayer = document.getElementById('neutralize-layer');
+    const flashLayer = document.getElementById('flash-layer');
+
+    const statusPill = document.getElementById('status-pill');
+    const statusText = document.getElementById('status-text');
+    const strengthSlider = document.getElementById('strength-slider');
+
+    const toggleLabels = document.getElementById('toggle-labels');
+    const toggleSlowMo = document.getElementById('toggle-slowmo');
+    const toggleEflow = document.getElementById('toggle-eflow');
+    const slowMoChip = document.getElementById('slowmo-chip');
+
+    function speedScale() {
+      return toggleSlowMo.checked ? 0.44 : 1.0;
+    }
+
+    /* =========================================================================
+       CONTROLS (Zero Numbers Displayed)
+       ========================================================================= */
+    function setPolarity(sign) {
+      if (sign === 0) {
+        rodCharge = 0;
+      } else {
+        const mag = Math.max(2, Math.abs(rodCharge) || 10);
+        rodCharge = sign * Math.min(14, mag);
+      }
+      updateRodUI();
+    }
+
+    function stepStrength(delta) {
+      const sign = rodCharge < 0 ? -1 : 1;
+      const curMag = Math.abs(rodCharge);
+      const nextMag = Math.max(0, Math.min(14, curMag + delta));
+      rodCharge = nextMag === 0 ? 0 : sign * nextMag;
+      updateRodUI();
+    }
+
+    strengthSlider.addEventListener('input', (e) => {
+      const mag = parseInt(e.target.value, 10);
+      if (mag === 0) {
+        rodCharge = 0;
+      } else {
+        const sign = rodCharge < 0 ? -1 : 1;
+        rodCharge = sign * mag;
+      }
+      updateRodUI();
+    });
+
+    toggleLabels.addEventListener('change', () => {
+      document.getElementById('diagram-labels').style.display = toggleLabels.checked ? '' : 'none';
+    });
+
+    toggleSlowMo.addEventListener('change', () => {
+      slowMoChip.classList.toggle('active', toggleSlowMo.checked);
+    });
+
+    function moveRodTo(p) {
+      targetProx = p;
+      if (p < 0.94) isContacted = false;
+    }
+
+    function toggleEarth() {
+      earthed = !earthed;
+      const btn = document.getElementById('btn-earth');
+      btn.classList.toggle('active', earthed);
+      discEarthVisual.style.opacity = earthed ? '1' : '0';
+
+      if (earthed) {
+        applyEarthing();
+      }
+    }
+
+    function resetLab() {
+      rodCharge = 10;
+      elecCharge = 0;
+      qInduced = 0;
+      qDisc = 0;
+      qLeaves = 0;
+      qFoil = 0;
+      prevQLeaves = 0;
+      prevInduced = 0;
+      isContacted = false;
+      if (earthed) {
+        earthed = false;
+        document.getElementById('btn-earth').classList.remove('active');
+        discEarthVisual.style.opacity = '0';
+      }
+      electrons.length = 0;
+      neutralParticles.length = 0;
+      flashTimer = 0;
+      targetProx = 0;
+      updateRodUI();
+    }
+
+    function updateRodUI() {
+      strengthSlider.value = Math.abs(rodCharge);
+
+      document.getElementById('btn-pos').className = 'seg-btn' + (rodCharge > 0 ? ' active-pos' : '');
+      document.getElementById('btn-neg').className = 'seg-btn' + (rodCharge < 0 ? ' active-neg' : '');
+      document.getElementById('btn-neu').className = 'seg-btn' + (rodCharge === 0 ? ' active-neu' : '');
+
+      if (rodCharge > 0) {
+        rodBody.setAttribute('fill', 'url(#rodPosGrad)');
+        rodBody.setAttribute('stroke', '#dc2626');
+      } else if (rodCharge < 0) {
+        rodBody.setAttribute('fill', 'url(#rodNegGrad)');
+        rodBody.setAttribute('stroke', '#2563eb');
+      } else {
+        rodBody.setAttribute('fill', 'url(#rodNeuGrad)');
+        rodBody.setAttribute('stroke', '#64748b');
+      }
+
+      renderRodCharges();
+    }
+
+    /* =========================================================================
+       PARTICLE EFFECTS: e⁻ FLOW & 2-PHASE GREY NEUTRALIZATION (NO DIGITS)
+       ========================================================================= */
+    function spawnElectron(x1, y1, x2, y2, delay = 0, speed = 0.032) {
+      if (!toggleEflow.checked) return;
+      electrons.push({ x1, y1, x2, y2, t: -delay, speed });
+    }
+
+    function spawnNeutralPair(x, y, dirSign, count = 1) {
+      for (let i = 0; i < count; i++) {
+        const spreadY = (Math.random() - 0.5) * 14;
+        const spreadX = (Math.random() - 0.5) * 10;
+        neutralParticles.push({
+          cx: x + spreadX,
+          cy: y + spreadY,
+          dx: dirSign * (14 + Math.random() * 8),
+          age: 0,
+          // Phase 1: collide (0..18) | Hold grey (~550ms normal = ~34 frames, ~1250ms slow-mo) | Fade (52..78)
+          collideEnd: 16,
+          holdEnd: 50,
+          totalLife: 76
+        });
+      }
+    }
+
+    function triggerConduction() {
+      const now = performance.now();
+      if (isContacted || now - lastTouchTime < 400) return;
+      isContacted = true;
+      lastTouchTime = now;
+
+      flashTimer = 18;
+      flashPos = { x: 372, y: 152 };
+
+      // If earthed while rod touches disc -> drain everything cleanly to Earth
+      if (earthed) {
+        const pairs = Math.max(1, Math.min(6, Math.abs(rodCharge) + Math.abs(elecCharge)));
+        if (rodCharge !== 0 || elecCharge !== 0) {
+          spawnNeutralPair(380, 152, 1, Math.min(pairs, 4));
+          const flowToDisc = (rodCharge + elecCharge) > 0;
+          for (let i = 0; i < 6; i++) {
+            if (flowToDisc) spawnElectron(626, 248, 533, 159, i * 0.08);
+            else spawnElectron(533, 159, 626, 248, i * 0.08);
+          }
+        }
+        rodCharge = 0;
+        elecCharge = 0;
+        updateRodUI();
+        return;
+      }
+
+      const oldRod = rodCharge;
+      const oldElec = elecCharge;
+      const oldDisc = qDisc;
+
+      // Determine cancelling opposite pairs right at the contact point
+      let cancelCount = 0;
+      if (oldRod > 0 && oldDisc < 0) {
+        cancelCount = Math.min(oldRod, Math.abs(oldDisc));
+        for (let i = 0; i < Math.min(cancelCount, 6); i++) {
+          spawnElectron(410, 155, 372, 152, i * 0.08);
+        }
+        spawnNeutralPair(374, 152, 1, Math.min(cancelCount, 5));
+      } else if (oldRod < 0 && oldElec > 0) {
+        cancelCount = Math.min(Math.abs(oldRod), oldElec);
+        for (let i = 0; i < Math.min(cancelCount, 6); i++) {
+          spawnElectron(355, 151, 415, 155, i * 0.08);
+        }
+        spawnNeutralPair(376, 152, -1, Math.min(cancelCount, 5));
+      } else if (oldRod > 0 && oldElec < 0) {
+        cancelCount = Math.min(oldRod, Math.abs(oldElec));
+        for (let i = 0; i < Math.min(cancelCount, 6); i++) {
+          spawnElectron(415, 155, 355, 151, i * 0.08);
+        }
+        spawnNeutralPair(376, 152, 1, Math.min(cancelCount, 5));
+      } else if (oldRod < 0 && oldDisc >= 0) {
+        for (let i = 0; i < Math.min(Math.abs(oldRod), 6); i++) {
+          spawnElectron(355, 151, 445, 158 + i * 18, i * 0.08);
+        }
+      }
+
+      // Single Fixed Conductor Sharing (50/50 internally, odd remainder onto electroscope)
+      const total = oldRod + oldElec;
+      const newElec = total === 0 ? 0 : Math.sign(total) * Math.ceil(Math.abs(total) / 2);
+      const newRod = total - newElec;
+
+      if (total === 0 && (oldRod !== 0 || oldElec !== 0)) {
+        spawnNeutralPair(438, 424, 1, 2);
+        spawnNeutralPair(462, 424, -1, 2);
+      }
+
+      rodCharge = newRod;
+      elecCharge = newElec;
+      updateRodUI();
+    }
+
+    function applyEarthing() {
+      const prevElec = elecCharge;
+      if (prox > 0.05 && rodCharge !== 0) {
+        // Charging by Induction: Earth neutralizes leaves, keeping bound opposite charge on disc
+        const bound = -Math.round(rodCharge * prox * 0.5);
+        elecCharge = bound;
+        const dirUp = elecCharge < prevElec;
+        for (let i = 0; i < 6; i++) {
+          if (dirUp) spawnElectron(626, 248, 533, 159, i * 0.08);
+          else spawnElectron(533, 159, 626, 248, i * 0.08);
+        }
+        spawnNeutralPair(438, 424, 1, 2);
+        spawnNeutralPair(462, 424, -1, 2);
+      } else {
+        // Full discharge to ground
+        if (prevElec !== 0) {
+          const dirUp = prevElec > 0;
+          for (let i = 0; i < 6; i++) {
+            if (dirUp) spawnElectron(626, 248, 533, 159, i * 0.08);
+            else spawnElectron(533, 159, 626, 248, i * 0.08);
+          }
+          spawnNeutralPair(450, 155, 1, 3);
+          spawnNeutralPair(450, 420, -1, 2);
+        }
+        elecCharge = 0;
+      }
+    }
+
+    /* =========================================================================
+       POINTER DRAG HANDLING (MOUSE & TOUCH)
+       ========================================================================= */
+    let dragging = false;
+    let dragOffset = { x: 0, y: 0 };
+
+    function toSVGCoords(evt) {
+      const pt = svg.createSVGPoint();
+      pt.x = evt.clientX;
+      pt.y = evt.clientY;
+      return pt.matrixTransform(svg.getScreenCTM().inverse());
+    }
+
+    rodGroup.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      rodGroup.setPointerCapture(e.pointerId);
+      dragging = true;
+      targetProx = null;
+      const pt = toSVGCoords(e);
+      const curX = ROD_FAR.x + (ROD_TOUCH.x - ROD_FAR.x) * prox;
+      const curY = ROD_FAR.y + (ROD_TOUCH.y - ROD_FAR.y) * prox;
+      dragOffset.x = pt.x - curX;
+      dragOffset.y = pt.y - curY;
+    });
+
+    rodGroup.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      e.preventDefault();
+      const pt = toSVGCoords(e);
+      const nx = pt.x - dragOffset.x;
+      const ny = pt.y - dragOffset.y;
+
+      const vx = ROD_TOUCH.x - ROD_FAR.x;
+      const vy = ROD_TOUCH.y - ROD_FAR.y;
+      let t = ((nx - ROD_FAR.x) * vx + (ny - ROD_FAR.y) * vy) / (vx * vx + vy * vy);
+      prox = Math.max(0, Math.min(1, t));
+      if (prox < 0.94) isContacted = false;
+      updateRodPosition();
+    });
+
+    rodGroup.addEventListener('pointerup', () => { dragging = false; });
+    rodGroup.addEventListener('pointercancel', () => { dragging = false; });
+
+    function updateRodPosition() {
+      const x = ROD_FAR.x + (ROD_TOUCH.x - ROD_FAR.x) * prox;
+      const y = ROD_FAR.y + (ROD_TOUCH.y - ROD_FAR.y) * prox;
+      rodGroup.setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)})`);
+    }
+
+    /* =========================================================================
+       SVG CHARGE GLYPH RENDERERS (PURE + AND − SYMBOLS, NO NUMBERS)
+       ========================================================================= */
+    function glyph(x, y, isPos, r = 6.2) {
+      const fill = isPos ? '#dc2626' : '#2563eb';
+      const sym = isPos ? '+' : '−';
+      const fs = (r * 1.62).toFixed(1);
+      return `<g transform="translate(${x.toFixed(1)}, ${y.toFixed(1)})">
+        <circle r="${r.toFixed(1)}" fill="${fill}" stroke="#ffffff" stroke-width="1" />
+        <text y="${(r * 0.56).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="#ffffff">${sym}</text>
+      </g>`;
+    }
+
+    function renderRodCharges() {
+      const count = Math.abs(rodCharge);
+      if (count === 0) {
+        rodChargesG.innerHTML = '';
+        return;
+      }
+      const isPos = rodCharge > 0;
+      const cols = Math.ceil(count / 2);
+      const startX = 62;
+      const endX = 232;
+      const step = cols > 1 ? (endX - startX) / (cols - 1) : 0;
+      const r = count > 10 ? 6.2 : 7.0;
+
+      let html = '';
+      for (let i = 0; i < count; i++) {
+        const row = i % 2;
+        const col = Math.floor(i / 2);
+        const stagger = row === 1 && cols > 1 ? step * 0.16 : 0;
+        const cx = cols === 1 ? (startX + endX) / 2 : startX + col * step + (col < cols - 1 ? stagger : 0);
+        const cy = row === 0 ? 12.2 : 25.8;
+        html += glyph(Math.min(endX + 4, cx), cy, isPos, r);
+      }
+      rodChargesG.innerHTML = html;
+    }
+
+    function renderElectroscopeCharges() {
+      // Brass Disc charges
+      const discCount = Math.min(8, Math.abs(qDisc));
+      let discHtml = '';
+      if (discCount > 0) {
+        const isPos = qDisc > 0;
+        const span = 128;
+        const startX = 450 - span / 2;
+        const step = discCount === 1 ? 0 : span / (discCount - 1);
+        for (let i = 0; i < discCount; i++) {
+          discHtml += glyph(discCount === 1 ? 450 : startX + i * step, 155, isPos, 6.2);
+        }
+      }
+      discChargesG.innerHTML = discHtml;
+
+      // Vertical Brass Rod (stem) charges when permanently charged or away from rod
+      const showStemCharge = isContacted || prox < 0.25 ? elecCharge : Math.round(elecCharge * 0.3);
+      const stemCount = Math.min(4, Math.abs(showStemCharge));
+      let stemHtml = '';
+      if (stemCount > 0) {
+        const isPos = showStemCharge > 0;
+        const y0 = 294;
+        const ySpan = 64;
+        const step = stemCount === 1 ? 0 : ySpan / (stemCount - 1);
+        for (let i = 0; i < stemCount; i++) {
+          stemHtml += glyph(450, stemCount === 1 ? 326 : y0 + i * step, isPos, 5.2);
+        }
+      }
+      stemChargesG.innerHTML = stemHtml;
+
+      // Gold Leaves charges (tilt symmetrically WITH each leaf)
+      const leafCount = Math.min(4, Math.abs(qLeaves));
+      let lHtml = '';
+      let rHtml = '';
+      if (leafCount > 0) {
+        const isPos = qLeaves > 0;
+        const rad = (theta * Math.PI) / 180;
+        for (let i = 0; i < leafCount; i++) {
+          const dist = 22 + i * 18;
+          lHtml += glyph(445 - Math.sin(rad) * dist - 14, 381 + Math.cos(rad) * dist, isPos, 5.6);
+          rHtml += glyph(455 + Math.sin(rad) * dist + 14, 381 + Math.cos(rad) * dist, isPos, 5.6);
+        }
+      }
+      leftLeafChargesG.innerHTML = lHtml;
+      rightLeafChargesG.innerHTML = rHtml;
+
+      // Inner Grounded Metal Foil induced opposite charges
+      const foilCount = Math.min(6, Math.abs(qFoil));
+      const perSide = Math.min(3, Math.ceil(foilCount / 2));
+      let fHtml = '';
+      if (perSide > 0) {
+        const isPos = qFoil > 0;
+        for (let i = 0; i < perSide; i++) {
+          fHtml += glyph(342, 420 + i * 26, isPos, 5.1);
+          fHtml += glyph(558, 420 + i * 26, isPos, 5.1);
+        }
+      }
+      foilChargesG.innerHTML = fHtml;
+    }
+
+    function updateEffects(speed) {
+      // Soft contact flash
+      if (flashTimer > 0) {
+        flashTimer -= speed;
+        const p = Math.max(0, flashTimer / 18);
+        flashLayer.innerHTML = `<circle cx="${flashPos.x}" cy="${flashPos.y}" r="${(26 - p * 12).toFixed(1)}" fill="#fef08a" opacity="${(p * 0.65).toFixed(2)}" />`;
+      } else {
+        flashLayer.innerHTML = '';
+      }
+
+      // Animated e⁻ particles
+      let eHtml = '';
+      for (let i = electrons.length - 1; i >= 0; i--) {
+        const e = electrons[i];
+        e.t += e.speed * speed;
+        if (e.t > 1) {
+          electrons.splice(i, 1);
+          continue;
+        }
+        if (e.t >= 0) {
+          const x = e.x1 + (e.x2 - e.x1) * e.t;
+          const y = e.y1 + (e.y2 - e.y1) * e.t;
+          eHtml += `<g>
+            <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6.5" fill="#2563eb" opacity="0.25" />
+            <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.2" fill="#2563eb" stroke="#ffffff" stroke-width="1" />
+            <text x="${x.toFixed(1)}" y="${(y + 2.4).toFixed(1)}" text-anchor="middle" font-size="6.4" font-weight="800" fill="#ffffff">e⁻</text>
+          </g>`;
+        }
+      }
+      electronsLayer.innerHTML = eHtml;
+
+      // 2-Phase Grey Neutralization (NO digits inside grey fade-out)
+      let nHtml = '';
+      for (let i = neutralParticles.length - 1; i >= 0; i--) {
+        const b = neutralParticles[i];
+        b.age += speed;
+        if (b.age >= b.totalLife) {
+          neutralParticles.splice(i, 1);
+          continue;
+        }
+
+        if (b.age < b.collideEnd) {
+          const t = b.age / b.collideEnd;
+          const off = (1 - t) * Math.abs(b.dx);
+          nHtml += glyph(b.cx - off, b.cy, true, 5.8);
+          nHtml += glyph(b.cx + off, b.cy, false, 5.8);
+        } else {
+          const p = (b.age - b.collideEnd) / (b.totalLife - b.collideEnd);
+          const opacity = b.age < b.holdEnd ? 1 : 1 - (b.age - b.holdEnd) / (b.totalLife - b.holdEnd);
+          const ringR = 8 + p * 22;
+          nHtml += `<g transform="translate(${b.cx.toFixed(1)}, ${b.cy.toFixed(1)})" opacity="${Math.max(0, opacity).toFixed(2)}">
+            <circle r="${ringR.toFixed(1)}" fill="none" stroke="#94a3b8" stroke-width="2" opacity="${Math.max(0, 1 - p).toFixed(2)}" />
+            <circle r="7.5" fill="#94a3b8" stroke="#ffffff" stroke-width="1.4" />
+          </g>`;
+        }
+      }
+      neutralizeLayer.innerHTML = nHtml;
+    }
+
+    function updateStatusPill() {
+      let cls = 'neutral';
+      let label = 'Neutral';
+
+      if (earthed) {
+        cls = 'earthed';
+        label = 'Earthed';
+      } else if (isContacted) {
+        cls = 'conduction';
+        label = 'Conduction';
+      } else if (prox >= 0.22 && rodCharge !== 0) {
+        cls = 'induction';
+        label = 'Induction';
+      } else if (elecCharge > 0) {
+        cls = 'charged-pos';
+        label = 'Charged';
+      } else if (elecCharge < 0) {
+        cls = 'charged-neg';
+        label = 'Charged';
+      }
+
+      statusPill.className = `status-pill ${cls}`;
+      statusText.textContent = label;
+    }
+
+    /* =========================================================================
+       MAIN 60FPS ANIMATION LOOP
+       ========================================================================= */
+    function animate() {
+      const speed = speedScale();
+
+      // Smooth rod interpolation for button actions
+      if (targetProx !== null) {
+        const diff = targetProx - prox;
+        if (Math.abs(diff) < 0.004) {
+          prox = targetProx;
+          targetProx = null;
+        } else {
+          prox += diff * 0.14 * speed;
+        }
+        updateRodPosition();
+      }
+
+      // Trigger conduction once upon contact
+      if (prox >= 0.96 && !isContacted) {
+        triggerConduction();
+      }
+
+      // Conceptual electrostatics physics
+      if (earthed) {
+        if (prox > 0.05 && rodCharge !== 0) {
+          qInduced = Math.round(rodCharge * prox * 0.5);
+          elecCharge = -qInduced;
+          qDisc = elecCharge;
+          qLeaves = 0;
+        } else {
+          qInduced = 0;
+          elecCharge = 0;
+          qDisc = 0;
+          qLeaves = 0;
+        }
+      } else if (isContacted) {
+        // After contact, conserved charge spreads uniformly with same sign
+        qInduced = 0;
+        qDisc = Math.round(elecCharge * 0.35);
+        qLeaves = elecCharge - qDisc;
+      } else {
+        // Induction without touching
+        qInduced = Math.round(rodCharge * prox * 0.45);
+        qDisc = Math.round(elecCharge * 0.35) - qInduced;
+        qLeaves = elecCharge - qDisc;
+      }
+
+      // Subtle e⁻ drift along Brass Rod when induction shifts
+      if (qInduced !== prevInduced && !isContacted && !earthed) {
+        const rising = qInduced > prevInduced;
+        if (rising) spawnElectron(450, 356, 450, 178, 0, 0.036);
+        else spawnElectron(450, 178, 450, 356, 0, 0.036);
+      }
+      prevInduced = qInduced;
+
+      // Grounded inner Metal Foil induced opposite charge & Earth wire e⁻ drift
+      qFoil = Math.max(-6, Math.min(6, -Math.round(qLeaves * 0.8)));
+      if (qLeaves !== prevQLeaves) {
+        if (qLeaves > prevQLeaves) {
+          spawnElectron(260, 502, 326, 462, 0, 0.034);
+        } else {
+          spawnElectron(326, 462, 260, 502, 0, 0.034);
+        }
+        prevQLeaves = qLeaves;
+      }
+
+      // Damped spring physics for Gold Leaves
+      const targetTheta = 2.0 + Math.min(52.0, Math.abs(qLeaves) * 6.8);
+      const accel = (targetTheta - theta) * 0.14 * speed;
+      omega = (omega + accel) * Math.pow(0.76, speed);
+      theta += omega;
+      if (theta < 1.5) theta = 1.5;
+
+      leftLeafGroup.setAttribute('transform', `rotate(${theta.toFixed(2)} 445 381)`);
+      rightLeafGroup.setAttribute('transform', `rotate(${(-theta).toFixed(2)} 455 381)`);
+
+      renderElectroscopeCharges();
+      updateEffects(speed);
+      updateStatusPill();
+
+      requestAnimationFrame(animate);
+    }
+
+    window.onload = function () {
+      updateRodUI();
+      updateRodPosition();
+      animate();
+    };
+  </script>
+</body>
+</html>
