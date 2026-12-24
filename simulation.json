@@ -640,24 +640,50 @@
     "htmlPath": "sims/MagnetizationOfIronNail.html",
     "classRange": "Class 6-10"
   },
-   
-  {
-    "id": "gh-test-001",
-    "titleML": "ടെസ്റ്റ് സിമുലേഷൻ",
-    "titleEN": "Test Simulation",
-    "category": "physics",
-    "badge": "Physics • Test", 
-    "icon": "fa-flask",
-    "objective": "GitHub-ൽ നിന്ന് simulation load ആകുന്നുണ്ടോ എന്ന് check ചെയ്യുക",
-    "instructions": ["Button click ചെയ്യുക", "Color change കാണുക"],
-    "principle": "Simple test — GitHub integration verify",
-    "quiz": [
-      { "q": "ഇത് GitHub-ൽ നിന്നാണോ load ആകുന്നത്?", "a": "അതെ ✅" }
-    ],
-    "htmlPath": "sims/test-001.html",
-    "classRange": "Class 1-12"
-  },
 
+   {
+    "id": "Electric-Field-Simulator",
+    "titleML": "Electric Field Simulator",
+    "titleEN": "വൈദ്യുതമണ്ഡലം (Electric Field)",
+    "category": "physics",
+    "badge": "ELECTROSTATICS",
+    "icon": "fa-bolt",
+    "objective": "വൈദ്യുതമണ്ഡലം (Electric Field - E) Source Charge (Q)-നെയും ദൂരത്തെയും (r) മാത്രമാണ് ആശ്രയിക്കുന്നത് എന്നും Test Charge (q)-നെ ആശ്രയിക്കുന്നതല്ലെന്നും, E = (1/4πε₀) · (Q/r²) r̂, E = lim(q→0) F/q എന്നീ സമവാക്യങ്ങളിലൂടെയും നെഗറ്റീവ് ചാർജ്ജ് (−q) വെക്കുമ്പോൾ F-ന്റെയും E-ന്റെയും ദിശയിലുണ്ടാകുന്ന മാറ്റത്തിലൂടെയും കുട്ടികൾ മനസ്സിലാക്കുന്നു.",
+    "instructions": [
+      "സ്ക്രീനിൽ ഉറപ്പിച്ചു വെച്ചിരിക്കുന്ന Source Charge (Q)-ന് ചുറ്റുമുള്ള സമമിതിയാർന്ന വൈദ്യുതമണ്ഡല രേഖകളും യൂണിറ്റ് വെക്ടർ r̂-ഉം നിരീക്ഷിക്കുക.",
+      "Test Charge (q) മൗസ് അല്ലെങ്കിൽ ടച്ച് ഉപയോഗിച്ച് −3.0 m മുതൽ +3.0 m വരെയുള്ള റൂളറിലൂടെ ഡ്രാഗ് ചെയ്ത് ദൂരം (r) മാറുമ്പോൾ E വെക്ടറും F വെക്ടറും മാറുന്നത് കാണുക; q = 0 ആകുമ്പോൾ അതൊരു probe point ആയി പ്രവർത്തിക്കുന്നത് ശ്രദ്ധിക്കുക.",
+      "Q സ്ഥിരമായിരിക്കെ q-ന്റെ അളവും (+ / −) ചിഹ്നവും മാറ്റി നോക്കുക; അപ്പോൾ തെളിയുന്ന 'E UNCHANGED (depends only on Q & r)!' സന്ദേശവും, വലതുവശത്തെ F = qE ⇒ E = F/q കണക്കിൽ q കാൻസൽ ആകുന്നതും പരിശോധിക്കുക.",
+      "q നെഗറ്റീവ് (< 0) ആക്കി Force വെക്ടർ (F) വൈദ്യുതമണ്ഡലത്തിന് (E) എതിർദിശയിലാകുന്നതും, എന്നിട്ടും F/q കണക്കിൽ മൈനസ് ചിഹ്നം കാൻസൽ ആയി (−/− = +) അല്ലെങ്കിൽ (+/− = −) E മാറാതെ നിൽക്കുന്നതും താരതമ്യം ചെയ്യുക.",
+      "ഇടതുവശത്ത് 1/4πε₀ ഉപയോഗിച്ചുള്ള Q-ന്റെ വൈദ്യുതമണ്ഡല കണക്കും വലതുവശത്ത് F/q തെളിവും അടുപ്പിച്ച് പരിശോധിക്കുക.",
+      "ക്ലാസ്സിൽ കുട്ടികളോട് ഉത്തരം ചോദിക്കാനായി 'Hide Answer / Show Answer' ബട്ടണും കണക്കുകളും അമ്പടയാളത്തിലെ സംഖ്യകളും മറയ്ക്കാൻ 'Hide Calc / Show Calc' ബട്ടണും ഉപയോഗിക്കുക."
+    ],
+    "principle": "NCERT Class 12 Section 1.7 അനുസരിച്ച് ഒരു ബിന്ദുവിലെ വൈദ്യുതമണ്ഡലം (Electric Field) എന്നത് അവിടെ വെക്കുന്ന ചെറിയ പോസിറ്റീവ് ടെസ്റ്റ് ചാർജ്ജിൽ (q → 0) അനുഭവപ്പെടുന്ന ബലവും ആ ചാർജ്ജും തമ്മിലുള്ള അനുപാതമാണ്: E = lim(q→0) F/q. Source Charge (Q) ഉറപ്പിച്ചു വെച്ചിരിക്കുകയും q വളരെ ചെറുതായിരിക്കുകയും ചെയ്യുമ്പോൾ r ദൂരത്തിൽ അത് ഉണ്ടാക്കുന്ന വൈദ്യുതമണ്ഡലം E = (1/4πε₀) · (Q/r²) r̂ ആണ്; ഇവിടെ 1/4πε₀ = 9 × 10⁹ N·m²·C⁻². Force (F = qE) ടെസ്റ്റ് ചാർജ്ജിനെ (q) ആശ്രയിക്കുമെങ്കിലും, F/q എന്ന അനുപാതത്തിൽ q കാൻസൽ ആകുന്നതിനാൽ E എന്നത് Q-നെയും സ്ഥാനത്തെയും (r) മാത്രമാണ് സാധാരണയായി ആശ്രയിക്കുന്നത്. Q > 0 ആണെങ്കിൽ E പുറത്തേക്കും (radially outward), Q < 0 ആണെങ്കിൽ ഉള്ളിലേക്കും (radially inward) ആയിരിക്കും. നെഗറ്റീവ് ടെസ്റ്റ് ചാർജ്ജ് (−q) വെച്ചാൽ F-ന്റെ ദിശ E-ന് എതിരെയാകുമെങ്കിലും E-ന്റെ അളവും ദിശയും മാറില്ല.",
+    "quiz": [
+      {
+        "q": "വൈദ്യുതമണ്ഡലത്തിന്റെ (E) നിർവ്വചന സൂത്രവാക്യവും SI യൂണിറ്റും എന്താണ്?",
+        "a": "E = lim(q→0) F/q, SI യൂണിറ്റ്: N/C (അല്ലെങ്കിൽ V/m)."
+      },
+      {
+        "q": "ഒരു ബിന്ദുവിലെ വൈദ്യുതമണ്ഡലം (E) ആശ്രയിക്കുന്നത് Source Charge (Q)-നെയാണോ അതോ Test Charge (q)-നെയാണോ?",
+        "a": "ideal point-charge വ്യവസ്ഥയിൽ Source Charge (Q)-നെയും ദൂരത്തെയും (r) മാത്രമാണ്; F/q അനുപാതത്തിൽ q കാൻസൽ ആയിപ്പോകുന്നു."
+      },
+      {
+        "q": "വൈദ്യുതമണ്ഡല നിർവ്വചനത്തിൽ q → 0 (വളരെ ചെറിയ ടെസ്റ്റ് ചാർജ്ജ്) എന്ന വ്യവസ്ഥ ഉപയോഗിക്കുന്നത് എന്തുകൊണ്ടാണ്?",
+        "a": "വലിയൊരു ടെസ്റ്റ് ചാർജ്ജ് കൊണ്ടുവന്നാൽ അതിന്റെ സ്വന്തം field കാരണം Source Charge (Q) നീങ്ങുകയോ conductor-ൽ charge redistribute ആകുകയോ ചെയ്യാതിരിക്കാൻ വേണ്ടിയാണ്."
+      },
+      {
+        "q": "വലത്തേക്ക് E = +10 N/C ഉള്ള ഒരു ബിന്ദുവിൽ q = −2 C ചാർജ്ജ് വെച്ചാൽ Force (F)-ഉം Electric Field (E)-ഉം എന്തായിരിക്കും?",
+        "a": "F = qE = (−2)(+10) = −20 N (ഇടത്തേക്ക്); എന്നാൽ E = F/q = (−20)/(−2) = +10 N/C (വലത്തേക്ക്) ആയി മാറാതെ നിൽക്കും."
+      },
+      {
+        "q": "Q = +4 μC ആയ ഒരു പോയിന്റ് ചാർജ്ജിൽ നിന്ന് r = 2.0 m അകലെയുള്ള വൈദ്യുതമണ്ഡലം (E) എത്രയായിരിക്കും?",
+        "a": "E = 9 × 10⁹ × (4 × 10⁻⁶) / 2² = 9 × 10³ N/C (9000 N/C), Q-ൽ നിന്ന് പുറത്തേക്ക് (radially outward)."
+      }
+    ],
+    "htmlPath": "sims/electric_field_simulator.html",
+    "classRange": "Class 12"
+  },
+   
     {
     "id": "Magnetic-Effect-of-Electric-Current",
     "titleML": "Magnetic Effect of Electric Current — Grip Rule & Field Lines",
@@ -783,6 +809,24 @@
     ],
     "htmlPath": "sims/coulombs_law_simulator.html",
     "classRange": "Class 12"
+  },
+
+   {
+    "id": "gh-test-001",
+    "titleML": "ടെസ്റ്റ് സിമുലേഷൻ",
+    "titleEN": "Test Simulation",
+    "category": "physics",
+    "badge": "Physics • Test", 
+    "icon": "fa-flask",
+    "objective": "GitHub-ൽ നിന്ന് simulation load ആകുന്നുണ്ടോ എന്ന് check ചെയ്യുക",
+    "instructions": ["Button click ചെയ്യുക", "Color change കാണുക"],
+    "principle": "Simple test — GitHub integration verify",
+    "quiz": [
+      { "q": "ഇത് GitHub-ൽ നിന്നാണോ load ആകുന്നത്?", "a": "അതെ ✅" }
+    ],
+    "htmlPath": "sims/test-001.html",
+    "classRange": "Class 1-12"
   }
+
 
 ]
