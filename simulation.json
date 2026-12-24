@@ -400,8 +400,8 @@
   
   {
     "id": "Boyles-Law-Lab",
-    "titleML": "Boyle's Law — Pressure & Volume Interactive Lab",
-    "titleEN": "ബോയിൽ നിയമം — മർദ്ദവും വ്യാപ്തവും (Boyle's Law)",
+    "titleML": "Boyle's Law — Pressure & Volume",
+    "titleEN": "ബോയിൽ നിയമം — മർദ്ദവും വ്യാപ്തവും",
     "category": "chemistry",
     "badge": "GAS LAWS",
     "icon": "fa-flask",
@@ -441,8 +441,8 @@
 
   {
     "id": "Charles-Law-Lab",
-    "titleML": "Charles's Law — Temperature & Volume Interactive Lab",
-    "titleEN": "ചാൾസ് നിയമം — താപനിലയും വ്യാപ്തവും (Charles's Law)",
+    "titleML": "Charles's Law — Temperature & Volume",
+    "titleEN": "ചാൾസ് നിയമം — താപനിലയും വ്യാപ്തവും",
     "category": "chemistry",
     "badge": "GAS LAWS",
     "icon": "fa-temperature-high",
@@ -482,8 +482,8 @@
 
   {
     "id": "Avogadros-Law-Lab",
-    "titleML": "Avogadro's Law — Moles & Volume Interactive Lab",
-    "titleEN": "അവൊഗാഡ്രോ നിയമം — തന്മാത്രകളും വ്യാപ്തവും (Avogadro's Law)",
+    "titleML": "Avogadro's Law — Moles & Volume",
+    "titleEN": "അവൊഗാഡ്രോ നിയമം — തന്മാത്രകളും വ്യാപ്തവും",
     "category": "chemistry",
     "badge": "GAS LAWS",
     "icon": "fa-atom",
@@ -564,7 +564,7 @@
 
    {
     "id": "Avogadro-To-Mole-STP-Lab",
-    "titleML": "Avogadro's Law to Mole, STP & Atom vs Molecule Lab",
+    "titleML": "Avogadro's Law to Mole, STP & Atom vs Molecule",
     "titleEN": "അവൊഗാഡ്രോ നിയമം, മോൾ സങ്കൽപ്പം, STP & ആറ്റം vs തന്മാത്ര",
     "category": "chemistry",
     "badge": "MOLE CONCEPT",
@@ -643,7 +643,7 @@
 
    {
     "id": "Electric-Field-Simulator",
-    "titleML": "Electric Field Simulator",
+    "titleML": "Electric Field",
     "titleEN": "വൈദ്യുതമണ്ഡലം (Electric Field)",
     "category": "physics",
     "badge": "ELECTROSTATICS",
@@ -770,8 +770,8 @@
 
    {
     "id": "Coulombs-Law-Simulator",
-    "titleML": "Coulomb's Law Simulator",
-    "titleEN": "കൂളംബ് നിയമം (Coulomb's Law)",
+    "titleML": "Coulomb's Law",
+    "titleEN": "കൂളംബ് നിയമം",
     "category": "physics",
     "badge": "ELECTROSTATICS",
     "icon": "fa-bolt",
