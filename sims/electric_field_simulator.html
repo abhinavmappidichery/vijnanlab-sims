@@ -1,0 +1,1828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Electric Field Simulator — Source Q vs Test Charge q</title>
+  <style>
+    /* =========================================================================
+       CLASSROOM PROJECTOR-READY THEME — ZERO EXTERNAL DEPENDENCIES
+       Clean flexbox column fitting 100vh on desktop, responsive below 900px
+       ========================================================================= */
+    :root {
+      --bg: #f8fafc;
+      --bg-inner: #ffffff;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --ink: #0f172a;
+      --ink-muted: #475569;
+      --ink-soft: #64748b;
+
+      --pos: #dc2626;
+      --pos-bg: #fef2f2;
+      --pos-border: #fecaca;
+      --neg: #2563eb;
+      --neg-bg: #eff6ff;
+      --neg-border: #bfdbfe;
+      --neu: #64748b;
+      --neu-bg: #f1f5f9;
+
+      /* Distinct Vector Colors */
+      --field: #0f766e;
+      --field-bg: #f0fdfa;
+      --field-border: #5eead4;
+
+      --force-pos: #4f46e5;
+      --force-pos-bg: #eef2ff;
+      --force-pos-border: #a5b4fc;
+
+      --force-neg: #e11d48;
+      --force-neg-bg: #fff1f2;
+      --force-neg-border: #fda4af;
+
+      --ans-bg: #ecfdf5;
+      --ans-border: #6ee7b7;
+      --ans-ink: #065f46;
+
+      --math-font: 'Cambria Math', 'STIX Two Math', Georgia, 'Times New Roman', serif;
+      --ui-font: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --shadow-card: 0 8px 24px rgba(15, 23, 42, 0.06), 0 1px 4px rgba(15, 23, 42, 0.04);
+      --shadow-dock: 0 10px 28px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      font-family: var(--ui-font);
+      color: var(--ink);
+      background: radial-gradient(circle at 50% 40%, var(--bg-inner) 0%, var(--bg) 100%);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ==================== TOP REGION: STATUS + EQUATION CARD ==================== */
+    .top-region {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px 4px;
+      z-index: 10;
+    }
+
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-muted);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      transition: all 0.2s ease;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--neu);
+      flex-shrink: 0;
+    }
+
+    .status-pill.outward-same {
+      background: var(--field-bg);
+      border-color: var(--field-border);
+      color: var(--field);
+    }
+    .status-pill.outward-same .status-dot {
+      background: var(--pos);
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
+    }
+
+    .status-pill.outward-rev {
+      background: var(--force-neg-bg);
+      border-color: var(--force-neg-border);
+      color: #be123c;
+    }
+    .status-pill.outward-rev .status-dot {
+      background: var(--pos);
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
+    }
+
+    .status-pill.inward-same {
+      background: var(--force-pos-bg);
+      border-color: var(--force-pos-border);
+      color: #3730a3;
+    }
+    .status-pill.inward-same .status-dot {
+      background: var(--neg);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+    }
+
+    .status-pill.inward-rev {
+      background: var(--force-neg-bg);
+      border-color: var(--force-neg-border);
+      color: #be123c;
+    }
+    .status-pill.inward-rev .status-dot {
+      background: var(--neg);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+    }
+
+    .status-pill.probe-only {
+      background: var(--field-bg);
+      border-color: var(--field-border);
+      color: var(--field);
+    }
+    .status-pill.probe-only .status-dot {
+      background: var(--field);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.2);
+    }
+
+    .status-pill.zero {
+      background: var(--neu-bg);
+      border-color: var(--border-strong);
+      color: var(--ink-muted);
+    }
+
+    /* Animated pop badge when q changes and E stays unchanged */
+    .unchanged-badge {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--field);
+      color: #ffffff;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      box-shadow: 0 4px 14px rgba(15, 118, 110, 0.3);
+    }
+
+    .unchanged-badge.show {
+      display: inline-flex;
+      animation: popBadge 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popBadge {
+      0% { opacity: 0; transform: scale(0.75) translateY(3px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* Equation & Calculation Card */
+    .eq-card {
+      width: 100%;
+      max-width: 960px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-card);
+      padding: 8px 16px 10px;
+    }
+
+    .eq-card.is-hidden {
+      display: none;
+    }
+
+    .eq-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 6px;
+    }
+
+    .eq-title {
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .teacher-btns {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .t-btn {
+      border: 1.5px solid var(--border-strong);
+      background: #f8fafc;
+      color: var(--ink);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .t-btn:hover:not(:disabled) {
+      background: #e2e8f0;
+      border-color: #94a3b8;
+    }
+
+    .t-btn.active {
+      background: var(--field);
+      border-color: var(--field);
+      color: #ffffff;
+    }
+
+    .t-btn.active-calc {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+    }
+
+    .t-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* ==================== GENUINE STACKED VERTICAL FRACTIONS ==================== */
+    .math-line {
+      font-family: var(--math-font);
+      font-size: 1.02rem;
+      color: var(--ink);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      line-height: 1.2;
+    }
+
+    .math-line i, .math-var {
+      font-style: italic;
+    }
+
+    .vec {
+      position: relative;
+      display: inline-block;
+      font-style: italic;
+      font-weight: 700;
+    }
+    .vec::before {
+      content: '\2192';
+      position: absolute;
+      top: -0.62em;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.62em;
+      font-style: normal;
+      line-height: 1;
+    }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 2px;
+      font-family: var(--math-font);
+      line-height: 1.12;
+    }
+
+    .frac-num {
+      display: block;
+      padding: 0 5px 2px;
+      border-bottom: 1.5px solid currentColor;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .frac-den {
+      display: block;
+      padding: 2px 5px 0;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .frac-sm {
+      font-size: 0.84em;
+    }
+    .frac-sm .frac-num {
+      border-bottom-width: 1.2px;
+      padding: 0 3px 1px;
+    }
+    .frac-sm .frac-den {
+      padding: 1px 3px 0;
+    }
+
+    .lim-wrap {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.0;
+      margin-right: 2px;
+    }
+    .lim-top {
+      font-size: 0.94em;
+      font-style: normal;
+    }
+    .lim-sub {
+      font-size: 0.64em;
+      font-style: italic;
+      margin-top: 1px;
+    }
+
+    .eq-formula-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px 14px;
+      padding: 4px 0 2px;
+    }
+
+    .eq-main {
+      font-size: 1.18rem;
+      color: var(--field);
+    }
+
+    .const-note {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px 9px;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      font-family: var(--math-font);
+    }
+
+    .def-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--field-bg);
+      border: 1px solid var(--field-border);
+      border-radius: 10px;
+      padding: 3px 10px;
+      font-size: 0.92rem;
+      color: var(--field);
+      font-family: var(--math-font);
+    }
+
+    /* Two-column collapsible calculation section */
+    .calc-section {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 16px;
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px dashed var(--border-strong);
+    }
+
+    .calc-section.is-hidden {
+      display: none;
+    }
+
+    .calc-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+    }
+
+    .col-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      padding-bottom: 3px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .col-header.teal { color: var(--field); }
+    .col-header.indigo { color: #3730a3; }
+
+    .axis-note {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--ink-soft);
+      background: #ffffff;
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 6px;
+    }
+
+    .step-tag {
+      font-family: var(--ui-font);
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      background: #e2e8f0;
+      padding: 1.5px 6px;
+      border-radius: 5px;
+    }
+
+    .pos-ink { color: #b91c1c; font-weight: 700; }
+    .neg-ink { color: #1d4ed8; font-weight: 700; }
+    .neu-ink { color: #475569; font-weight: 700; }
+    .teal-ink { color: var(--field); font-weight: 700; }
+
+    /* Final Answer Pills & Reveal Buttons */
+    .ans-pill {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      padding: 3px 12px;
+      border-radius: 999px;
+      background: var(--ans-bg);
+      border: 1.6px solid var(--ans-border);
+      color: var(--ans-ink);
+      font-family: var(--math-font);
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+
+    .ans-pill.teal {
+      background: var(--field-bg);
+      border-color: var(--field-border);
+      color: var(--field);
+    }
+
+    .ans-sci {
+      font-size: 0.86rem;
+      opacity: 0.9;
+      font-weight: 600;
+    }
+
+    .ans-reveal-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 11px;
+      border-radius: 999px;
+      border: 1.6px dashed #94a3b8;
+      background: #ffffff;
+      color: var(--ink-muted);
+      font-family: var(--ui-font);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .ans-reveal-btn:hover {
+      background: var(--field-bg);
+      border-color: var(--field);
+      color: var(--field);
+    }
+
+    .callout-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      font-family: var(--ui-font);
+    }
+    .callout-chip.teal {
+      background: var(--field-bg);
+      border: 1px solid var(--field-border);
+      color: var(--field);
+    }
+    .callout-chip.rose {
+      background: var(--force-neg-bg);
+      border: 1px solid var(--force-neg-border);
+      color: #be123c;
+    }
+
+    .zero-proof-note {
+      font-family: var(--ui-font);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--field);
+      text-align: center;
+      line-height: 1.35;
+    }
+
+    /* ==================== MIDDLE REGION: INTERACTIVE SVG STAGE ==================== */
+    .stage {
+      flex: 1 1 auto;
+      min-height: 220px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 12px;
+      overflow: hidden;
+    }
+
+    #efield-svg {
+      width: 100%;
+      height: 100%;
+      max-width: 1180px;
+      display: block;
+      touch-action: none;
+    }
+
+    .point-draggable {
+      cursor: grab;
+      transition: filter 0.12s ease;
+    }
+    .point-draggable:hover {
+      filter: drop-shadow(0 6px 14px rgba(15, 23, 42, 0.18));
+    }
+    .point-draggable:active {
+      cursor: grabbing;
+    }
+
+    /* ==================== BOTTOM REGION: COMPACT CONTROL DOCK ==================== */
+    .dock-wrap {
+      flex: 0 0 auto;
+      display: flex;
+      justify-content: center;
+      padding: 4px 12px 10px;
+      z-index: 10;
+    }
+
+    .control-dock {
+      max-width: 1180px;
+      width: fit-content;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 7px 11px;
+      padding: 8px 15px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1.5px solid var(--border);
+      box-shadow: var(--shadow-dock);
+    }
+
+    .ctrl-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dock-divider {
+      width: 1px;
+      height: 22px;
+      background: var(--border);
+    }
+
+    .ctrl-lbl {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--ink-muted);
+      font-family: var(--math-font);
+      font-style: italic;
+    }
+
+    .ctrl-badge {
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      min-width: 56px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ctrl-badge.pos {
+      background: var(--pos-bg);
+      color: #b91c1c;
+      border: 1px solid var(--pos-border);
+    }
+    .ctrl-badge.neg {
+      background: var(--neg-bg);
+      color: #1d4ed8;
+      border: 1px solid var(--neg-border);
+    }
+    .ctrl-badge.neu {
+      background: var(--neu-bg);
+      color: #475569;
+      border: 1px solid var(--border-strong);
+    }
+    .ctrl-badge.dist {
+      background: #f1f5f9;
+      color: #0f172a;
+      border: 1px solid var(--border-strong);
+      min-width: 64px;
+    }
+
+    .step-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 0.9rem;
+      font-weight: 800;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .step-btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+    .step-btn:active { transform: scale(0.92); }
+
+    .zero-btn {
+      border: 1px solid var(--border-strong);
+      background: #f8fafc;
+      color: var(--ink-muted);
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .zero-btn:hover { background: #e2e8f0; color: var(--ink); }
+
+    input[type="range"].sim-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 72px;
+      height: 5px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].sim-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--ink);
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
+      cursor: pointer;
+    }
+
+    .demo-btn {
+      border: 1px solid var(--field-border);
+      background: var(--field-bg);
+      color: var(--field);
+      font-size: 0.73rem;
+      font-weight: 800;
+      padding: 5px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .demo-btn:hover { background: #ccfbf1; }
+    .demo-btn:active { transform: scale(0.95); }
+
+    .demo-btn.reset {
+      background: #ffffff;
+      color: var(--ink-muted);
+      border-color: var(--border-strong);
+    }
+    .demo-btn.reset:hover { background: #f1f5f9; color: var(--ink); }
+
+    .toggle-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .toggle-chip:hover { background: #e2e8f0; }
+    .toggle-chip input { accent-color: var(--field); width: 13px; height: 13px; cursor: pointer; }
+
+    /* Responsive fallback below 900px */
+    @media (max-width: 900px) {
+      body {
+        height: auto;
+        min-height: 100vh;
+        overflow-y: auto;
+      }
+      .calc-section {
+        grid-template-columns: 1fr;
+      }
+      .stage {
+        height: 320px;
+        flex: none;
+      }
+      .dock-divider { display: none; }
+      .eq-card { padding: 8px 10px; }
+      .math-line { font-size: 0.92rem; }
+      .eq-main { font-size: 1.04rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== TOP REGION: STATUS + EQUATION CARD ==================== -->
+  <header class="top-region">
+    <div class="status-row">
+      <div id="status-pill" class="status-pill outward-same">
+        <span class="status-dot"></span>
+        <span id="status-text">E points OUTWARD (from +Q) &bull; q &gt; 0: F same direction as E</span>
+      </div>
+      <div id="unchanged-badge" class="unchanged-badge">
+        <span>&#10003;</span>
+        <span>E UNCHANGED (depends only on Q &amp; r)!</span>
+      </div>
+    </div>
+
+    <!-- NCERT Class 12 Section 1.7 Equation & Step-by-Step Card -->
+    <section id="eq-card" class="eq-card" aria-label="Electric Field Equation and Calculation">
+      <div class="eq-card-header">
+        <span class="eq-title">Electric Field (Source Q vs Test Charge q)</span>
+        <div class="teacher-btns">
+          <button id="btn-toggle-answer" class="t-btn" onclick="toggleAnswer()">Hide Answer</button>
+          <button id="btn-toggle-calc" class="t-btn" onclick="toggleCalc()">Hide Calc</button>
+        </div>
+      </div>
+
+      <!-- Main Formula Row (Stacked vertical fractions, zero constant "k") -->
+      <div class="eq-formula-row">
+        <div class="math-line eq-main">
+          <span class="vec">E</span>&nbsp;=
+          <span class="frac">
+            <span class="frac-num">1</span>
+            <span class="frac-den">4&pi;&epsilon;<sub>0</sub></span>
+          </span>
+          &middot;
+          <span class="frac">
+            <span class="frac-num"><i>Q</i></span>
+            <span class="frac-den"><i>r</i><sup>2</sup></span>
+          </span>
+          &nbsp;<i>r&#770;</i>
+        </div>
+
+        <span class="const-note">
+          (where
+          <span class="frac frac-sm">
+            <span class="frac-num">1</span>
+            <span class="frac-den">4&pi;&epsilon;<sub>0</sub></span>
+          </span>
+          = 9 &times; 10<sup>9</sup> N&middot;m<sup>2</sup>&middot;C<sup>&minus;2</sup>)
+        </span>
+
+        <span class="def-badge">
+          <span class="vec">E</span>&nbsp;=
+          <span class="lim-wrap">
+            <span class="lim-top">lim</span>
+            <span class="lim-sub"><i>q</i> &rarr; 0</span>
+          </span>
+          <span class="frac frac-sm">
+            <span class="frac-num"><span class="vec">F</span></span>
+            <span class="frac-den"><i>q</i></span>
+          </span>
+        </span>
+      </div>
+
+      <!-- 2-Column Collapsible Calculation Section -->
+      <div id="calc-section" class="calc-section">
+        <!-- Left Column: Field due to Source Q -->
+        <div class="calc-col">
+          <div class="col-header teal">
+            <span>Field due to Source <i>Q</i></span>
+          </div>
+          <div id="left-step1" class="math-line"></div>
+          <div id="left-step2" class="math-line"></div>
+          <div id="left-ans"></div>
+        </div>
+
+        <!-- Right Column: Test Charge Proof F = qE & E = F/q -->
+        <div class="calc-col">
+          <div class="col-header indigo">
+            <span>Test Charge Proof: <i>F</i> = <i>qE</i> &amp; <i>E</i> = <i>F</i>/<i>q</i></span>
+            <span class="axis-note">(Axis: &larr; Left &minus; | + Right &rarr;)</span>
+          </div>
+          <div id="right-line1" class="math-line"></div>
+          <div id="right-line2" class="math-line"></div>
+          <div id="right-callout"></div>
+        </div>
+      </div>
+    </section>
+  </header>
+
+  <!-- ==================== MIDDLE REGION: INTERACTIVE SVG STAGE ==================== -->
+  <main class="stage">
+    <svg id="efield-svg" viewBox="0 0 1000 355" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <!-- Sphere 3D Radial Gradients -->
+        <radialGradient id="spherePosGrad" cx="35%" cy="30%" r="68%">
+          <stop offset="0%" stop-color="#fca5a5" />
+          <stop offset="38%" stop-color="#ef4444" />
+          <stop offset="82%" stop-color="#b91c1c" />
+          <stop offset="100%" stop-color="#991b1b" />
+        </radialGradient>
+
+        <radialGradient id="sphereNegGrad" cx="35%" cy="30%" r="68%">
+          <stop offset="0%" stop-color="#93c5fd" />
+          <stop offset="38%" stop-color="#3b82f6" />
+          <stop offset="82%" stop-color="#1d4ed8" />
+          <stop offset="100%" stop-color="#1e3a8a" />
+        </radialGradient>
+
+        <radialGradient id="sphereNeuGrad" cx="35%" cy="30%" r="68%">
+          <stop offset="0%" stop-color="#e2e8f0" />
+          <stop offset="45%" stop-color="#94a3b8" />
+          <stop offset="88%" stop-color="#475569" />
+          <stop offset="100%" stop-color="#334155" />
+        </radialGradient>
+
+        <radialGradient id="auraPosGrad" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ef4444" stop-opacity="0.28" />
+          <stop offset="68%" stop-color="#ef4444" stop-opacity="0.08" />
+          <stop offset="100%" stop-color="#ef4444" stop-opacity="0" />
+        </radialGradient>
+
+        <radialGradient id="auraNegGrad" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.28" />
+          <stop offset="68%" stop-color="#3b82f6" stop-opacity="0.08" />
+          <stop offset="100%" stop-color="#3b82f6" stop-opacity="0" />
+        </radialGradient>
+
+        <filter id="sphereShadow" x="-25%" y="-25%" width="150%" height="150%">
+          <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.16" />
+        </filter>
+
+        <!-- Clean clip boundary above the ruler for radial field lines -->
+        <clipPath id="fieldClip">
+          <rect x="20" y="10" width="960" height="264" />
+        </clipPath>
+      </defs>
+
+      <!-- Horizontal Dashed Principal Axis at y = 178 -->
+      <line x1="40" y1="178" x2="960" y2="178" stroke="#cbd5e1" stroke-width="1.6" stroke-dasharray="6 6" />
+
+      <!-- Symmetric Radial Electric Field Lines around Q -->
+      <g id="field-lines-layer" clip-path="url(#fieldClip)"></g>
+
+      <!-- Unit Vector r̂ (Dark Slate, offset slightly at y = 198 for zero collision) -->
+      <g id="rhat-layer">
+        <line id="rhat-line" x1="544" y1="198" x2="574" y2="198" stroke="#334155" stroke-width="2.4" stroke-linecap="round" />
+        <polygon id="rhat-head" points="582,198 572,193 572,203" fill="#334155" />
+        <text id="rhat-label" x="563" y="216" text-anchor="middle" font-family="Cambria Math, Georgia, serif" font-size="14" font-weight="700" font-style="italic" fill="#334155">r&#770;</text>
+      </g>
+
+      <!-- Vertical Dashed Guide Line rising from P up to Force vector -->
+      <line id="p-guide-line" x1="720" y1="178" x2="720" y2="58" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 4" />
+
+      <!-- Distance Dimension Line (y = 246, pill y = 234..258) -->
+      <g id="distance-layer">
+        <line id="dist-drop-q" x1="500" y1="212" x2="500" y2="254" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3 3" />
+        <line id="dist-drop-p" x1="720" y1="227" x2="720" y2="254" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3 3" />
+        <line id="dist-span-line" x1="500" y1="246" x2="720" y2="246" stroke="#334155" stroke-width="1.9" />
+        <polygon id="dist-arrow-l" points="500,246 509,241.5 509,250.5" fill="#334155" />
+        <polygon id="dist-arrow-r" points="720,246 711,241.5 711,250.5" fill="#334155" />
+        <rect id="dist-pill-bg" x="570" y="234" width="80" height="24" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+        <text id="dist-label" x="610" y="250" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f172a">r = 2.0 m</text>
+      </g>
+
+      <!-- Signed Axis Ruler (−3.0 m to +3.0 m, y = 282) -->
+      <g id="ruler-layer" transform="translate(0, 282)"></g>
+
+      <!-- Stacked Force & Electric Field Vectors anchored at Point P -->
+      <g id="vectors-layer">
+        <!-- Force Vector F at y = 58 (badge y = 26..48) -->
+        <g id="vec-f-group">
+          <line id="vec-f-line" x1="720" y1="58" x2="800" y2="58" stroke="#4f46e5" stroke-width="4.5" stroke-linecap="round" />
+          <polygon id="vec-f-head" points="812,58 796,49.5 796,66.5" fill="#4f46e5" />
+          <rect id="vec-f-badge" x="706" y="26" width="114" height="22" rx="11" fill="#eef2ff" stroke="#a5b4fc" stroke-width="1.4" />
+          <text id="vec-f-text" x="763" y="41" text-anchor="middle" font-size="12" font-weight="800" fill="#3730a3">F = 0.018 N</text>
+        </g>
+
+        <!-- Electric Field Vector E at y = 114 (badge y = 82..104) -->
+        <g id="vec-e-group">
+          <line id="vec-e-line" x1="720" y1="114" x2="800" y2="114" stroke="#0f766e" stroke-width="4.5" stroke-linecap="round" />
+          <polygon id="vec-e-head" points="812,114 796,105.5 796,122.5" fill="#0f766e" />
+          <rect id="vec-e-badge" x="706" y="82" width="114" height="22" rx="11" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.4" />
+          <text id="vec-e-text" x="763" y="97" text-anchor="middle" font-size="12" font-weight="800" fill="#0f766e">E = 9000 N/C</text>
+        </g>
+      </g>
+
+      <!-- Fixed Source Charge Q at x = 500, y = 178 -->
+      <g id="source-q-group" transform="translate(500, 178)">
+        <circle id="source-q-aura" r="56" fill="url(#auraPosGrad)" />
+        <g filter="url(#sphereShadow)">
+          <circle id="source-q-body" r="34" fill="url(#spherePosGrad)" stroke="#ffffff" stroke-width="2.5" />
+          <ellipse cx="-11" cy="-12" rx="11" ry="6.2" transform="rotate(-28 -11 -12)" fill="#ffffff" opacity="0.44" />
+          <g id="source-q-glyphs"></g>
+        </g>
+        <rect id="source-q-cap-bg" x="-48" y="40" width="96" height="22" rx="11" fill="#ffffff" fill-opacity="0.94" stroke="#fecaca" stroke-width="1.3" />
+        <text id="source-q-caption" y="55" text-anchor="middle" font-size="12.5" font-weight="800" fill="#991b1b">Q = +4 &mu;C</text>
+      </g>
+
+      <!-- Draggable Point P / Test Charge q -->
+      <g id="point-p-group" class="point-draggable" transform="translate(720, 178)">
+        <!-- Subtle outer dashed ring -->
+        <circle id="point-p-ring" r="24" fill="none" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="3 3" opacity="0.7" />
+        <!-- Test Charge Sphere (when q != 0) -->
+        <g id="test-q-sphere" filter="url(#sphereShadow)">
+          <circle id="test-q-body" r="19" fill="url(#spherePosGrad)" stroke="#ffffff" stroke-width="2" />
+          <ellipse cx="-6" cy="-6.5" rx="6.2" ry="3.6" transform="rotate(-28 -6 -6.5)" fill="#ffffff" opacity="0.46" />
+          <g id="test-q-glyphs"></g>
+        </g>
+        <!-- Empty Hollow Probe Point (when q == 0) -->
+        <g id="test-q-hollow" style="display:none;">
+          <circle r="14" fill="#f8fafc" stroke="#0f766e" stroke-width="2.2" stroke-dasharray="4 3" />
+          <circle r="3.2" fill="#0f766e" />
+        </g>
+        <!-- Tiny P marker above sphere -->
+        <text id="point-p-marker" x="0" y="-28" text-anchor="middle" font-family="Cambria Math, Georgia, serif" font-size="13" font-weight="700" font-style="italic" fill="#0f172a">P</text>
+        <!-- Caption Pill below P (y = 27..49 in local coords => 205..227 global) -->
+        <rect id="point-p-cap-bg" x="-44" y="27" width="88" height="22" rx="11" fill="#ffffff" fill-opacity="0.95" stroke="#fecaca" stroke-width="1.2" />
+        <text id="point-p-caption" y="42" text-anchor="middle" font-size="12" font-weight="800" fill="#991b1b">q = +2 &mu;C</text>
+      </g>
+    </svg>
+  </main>
+
+  <!-- ==================== BOTTOM REGION: COMPACT CONTROL DOCK ==================== -->
+  <footer class="dock-wrap">
+    <nav class="control-dock" aria-label="Electric Field Controls">
+      <!-- Source Charge Q -->
+      <div class="ctrl-group">
+        <span class="ctrl-lbl">Q</span>
+        <button class="step-btn" onclick="stepQ(-1)" aria-label="Decrease Q">&minus;</button>
+        <input id="Q-slider" class="sim-slider" type="range" min="-10" max="10" step="1" value="4" aria-label="Source charge Q" />
+        <span id="Q-badge" class="ctrl-badge pos">+4 &mu;C</span>
+        <button class="step-btn" onclick="stepQ(1)" aria-label="Increase Q">+</button>
+        <button class="zero-btn" onclick="setQ(0)">0</button>
+      </div>
+
+      <div class="dock-divider"></div>
+
+      <!-- Test Charge q -->
+      <div class="ctrl-group">
+        <span class="ctrl-lbl">q</span>
+        <button class="step-btn" onclick="stepq(-1)" aria-label="Decrease q">&minus;</button>
+        <input id="q-slider" class="sim-slider" type="range" min="-5" max="5" step="1" value="2" aria-label="Test charge q" />
+        <span id="q-badge" class="ctrl-badge pos">+2 &mu;C</span>
+        <button class="step-btn" onclick="stepq(1)" aria-label="Increase q">+</button>
+        <button class="zero-btn" onclick="setq(0)">0</button>
+      </div>
+
+      <div class="dock-divider"></div>
+
+      <!-- Position x_P / Distance r -->
+      <div class="ctrl-group">
+        <span class="ctrl-lbl">x<sub>P</sub></span>
+        <input id="xp-slider" class="sim-slider" type="range" min="-3.0" max="3.0" step="0.1" value="2.0" aria-label="Position of point P" />
+        <span id="r-badge" class="ctrl-badge dist">r = 2.0 m</span>
+      </div>
+
+      <div class="dock-divider"></div>
+
+      <!-- Quick Demo Buttons -->
+      <div class="ctrl-group">
+        <button class="demo-btn" onclick="flipq()">Flip q (+/&minus;)</button>
+        <button class="demo-btn" onclick="doubleq()">Double q</button>
+        <button class="demo-btn" onclick="doubler()">Double r (2r)</button>
+        <button class="demo-btn reset" onclick="resetSim()">Reset</button>
+      </div>
+
+      <div class="dock-divider"></div>
+
+      <!-- View Toggles -->
+      <div class="ctrl-group">
+        <label class="toggle-chip">
+          <input type="checkbox" id="toggle-formula" checked />
+          <span>Formula</span>
+        </label>
+        <label class="toggle-chip">
+          <input type="checkbox" id="toggle-field" checked />
+          <span>Field Lines</span>
+        </label>
+        <label class="toggle-chip">
+          <input type="checkbox" id="toggle-rhat" checked />
+          <span>r&#770; Vector</span>
+        </label>
+        <label class="toggle-chip">
+          <input type="checkbox" id="toggle-ruler" checked />
+          <span>Ruler</span>
+        </label>
+      </div>
+    </nav>
+  </footer>
+
+  <script>
+    /* =========================================================================
+       ELECTRIC FIELD SIMULATOR — NCERT CLASS 12 SECTION 1.7
+       Source Charge Q vs Test Charge q
+       E = (1 / 4πε₀)(Q / r²) r̂   |   E = lim(q→0) F / q
+       Zero external dependencies | Clean Unicode minus (−) | No constant "k"
+       ========================================================================= */
+
+    // Stage geometry
+    const Q_X = 500;
+    const AXIS_Y = 178;
+    const PX_PER_M = 110;       // ±3.0 m maps to x = 170 .. 830
+    const MIN_R_M = 0.5;
+    const MAX_R_M = 3.0;
+
+    // Strictly even ray counts for exact left-right AND top-bottom mirror symmetry
+    const FIELD_LINE_COUNTS = [0, 4, 4, 8, 8, 12, 12, 12, 16, 16, 16];
+    let lastFieldKey = '';
+
+    // Exact Default State (clean mental math: E = 9000 N/C, F = 0.018 N)
+    let Q = 4;                  // Source charge (-10 to +10 μC)
+    let q = 2;                  // Test charge (-5 to +5 μC)
+    let xPosM = 2.0;            // Signed position of P (-3.0 to +3.0 m, skipping (-0.5, +0.5))
+
+    // Teacher hide/show toggles
+    let answerHidden = false;
+    let calcHidden = false;
+
+    // Smooth animation state
+    let smoothPx = Q_X + xPosM * PX_PER_M;
+    let smoothELen = 78;
+    let smoothFLen = 64;
+
+    // Unchanged badge timer
+    let unchangedTimer = null;
+
+    // DOM Elements
+    const svg = document.getElementById('efield-svg');
+    const statusPill = document.getElementById('status-pill');
+    const statusText = document.getElementById('status-text');
+    const unchangedBadge = document.getElementById('unchanged-badge');
+
+    const eqCard = document.getElementById('eq-card');
+    const calcSection = document.getElementById('calc-section');
+    const btnToggleAnswer = document.getElementById('btn-toggle-answer');
+    const btnToggleCalc = document.getElementById('btn-toggle-calc');
+
+    const leftStep1 = document.getElementById('left-step1');
+    const leftStep2 = document.getElementById('left-step2');
+    const leftAns = document.getElementById('left-ans');
+    const rightLine1 = document.getElementById('right-line1');
+    const rightLine2 = document.getElementById('right-line2');
+    const rightCallout = document.getElementById('right-callout');
+
+    const fieldLinesLayer = document.getElementById('field-lines-layer');
+    const rhatLayer = document.getElementById('rhat-layer');
+    const rhatLine = document.getElementById('rhat-line');
+    const rhatHead = document.getElementById('rhat-head');
+    const rhatLabel = document.getElementById('rhat-label');
+    const rulerLayer = document.getElementById('ruler-layer');
+
+    const pGuideLine = document.getElementById('p-guide-line');
+    const distDropQ = document.getElementById('dist-drop-q');
+    const distDropP = document.getElementById('dist-drop-p');
+    const distSpanLine = document.getElementById('dist-span-line');
+    const distArrowL = document.getElementById('dist-arrow-l');
+    const distArrowR = document.getElementById('dist-arrow-r');
+    const distPillBg = document.getElementById('dist-pill-bg');
+    const distLabel = document.getElementById('dist-label');
+
+    const vecFGroup = document.getElementById('vec-f-group');
+    const vecFLine = document.getElementById('vec-f-line');
+    const vecFHead = document.getElementById('vec-f-head');
+    const vecFBadge = document.getElementById('vec-f-badge');
+    const vecFText = document.getElementById('vec-f-text');
+
+    const vecEGroup = document.getElementById('vec-e-group');
+    const vecELine = document.getElementById('vec-e-line');
+    const vecEHead = document.getElementById('vec-e-head');
+    const vecEBadge = document.getElementById('vec-e-badge');
+    const vecEText = document.getElementById('vec-e-text');
+
+    const sourceQAura = document.getElementById('source-q-aura');
+    const sourceQBody = document.getElementById('source-q-body');
+    const sourceQGlyphs = document.getElementById('source-q-glyphs');
+    const sourceQCapBg = document.getElementById('source-q-cap-bg');
+    const sourceQCaption = document.getElementById('source-q-caption');
+
+    const pointPGroup = document.getElementById('point-p-group');
+    const pointPRing = document.getElementById('point-p-ring');
+    const testQSphere = document.getElementById('test-q-sphere');
+    const testQBody = document.getElementById('test-q-body');
+    const testQGlyphs = document.getElementById('test-q-glyphs');
+    const testQHollow = document.getElementById('test-q-hollow');
+    const pointPCapBg = document.getElementById('point-p-cap-bg');
+    const pointPCaption = document.getElementById('point-p-caption');
+
+    const QSlider = document.getElementById('Q-slider');
+    const qSlider = document.getElementById('q-slider');
+    const xpSlider = document.getElementById('xp-slider');
+    const QBadge = document.getElementById('Q-badge');
+    const qBadge = document.getElementById('q-badge');
+    const rBadge = document.getElementById('r-badge');
+
+    const toggleFormula = document.getElementById('toggle-formula');
+    const toggleField = document.getElementById('toggle-field');
+    const toggleRhat = document.getElementById('toggle-rhat');
+    const toggleRuler = document.getElementById('toggle-ruler');
+
+    /* =========================================================================
+       CLEAN UNICODE FORMATTING HELPERS (NO FLOATING-POINT ARTIFACTS)
+       ========================================================================= */
+    function cleanNum(val, maxDec = 4) {
+      if (Math.abs(val) < 1e-12) return '0';
+      return parseFloat(val.toFixed(maxDec)).toString().replace('-', '\u2212');
+    }
+
+    function fmtCharge(val) {
+      if (val > 0) return `+${val} \u03BCC`;
+      if (val < 0) return `\u2212${Math.abs(val)} \u03BCC`;
+      return `0 \u03BCC`;
+    }
+
+    function fmtE(val) {
+      const a = Math.abs(val);
+      if (a < 1e-9) return '0';
+      if (a >= 100) return Math.round(a).toString();
+      return parseFloat(a.toFixed(2)).toString();
+    }
+
+    function fmtESigned(val) {
+      if (Math.abs(val) < 1e-9) return '0';
+      const mag = fmtE(val);
+      return val > 0 ? `+${mag}` : `\u2212${mag}`;
+    }
+
+    function fmtESciHTML(val) {
+      const a = Math.abs(val);
+      if (a < 1e-9) return '';
+      const exp = Math.floor(Math.log10(a));
+      const mant = parseFloat((a / Math.pow(10, exp)).toPrecision(3));
+      const expStr = exp < 0 ? `\u2212${Math.abs(exp)}` : `${exp}`;
+      return `${mant} &times; 10<sup>${expStr}</sup> N/C`;
+    }
+
+    function fmtF(val) {
+      const a = Math.abs(val);
+      if (a < 1e-12) return '0';
+      if (a >= 1) return parseFloat(a.toPrecision(4)).toString();
+      if (a >= 0.0001) return parseFloat(a.toFixed(6)).toString();
+      return a.toExponential(2).replace('-', '\u2212');
+    }
+
+    function fmtFSigned(val) {
+      if (Math.abs(val) < 1e-12) return '0';
+      const mag = fmtF(val);
+      return val > 0 ? `+${mag}` : `\u2212${mag}`;
+    }
+
+    function getR() {
+      return Math.round(Math.abs(xPosM) * 10) / 10;
+    }
+
+    function getRDir() {
+      return xPosM >= 0 ? 1 : -1;
+    }
+
+    function getEx() {
+      if (Q === 0) return 0;
+      const r = getR();
+      const rSq = Math.round(r * r * 100) / 100;
+      const Emag = (9 * Math.abs(Q) * 1000) / rSq;
+      const sign = Q > 0 ? getRDir() : -getRDir();
+      return sign * Emag;
+    }
+
+    function getFx() {
+      if (Q === 0 || q === 0) return 0;
+      return q * 1e-6 * getEx();
+    }
+
+    function showUnchangedPop() {
+      if (Q === 0) return;
+      unchangedBadge.classList.remove('show');
+      void unchangedBadge.offsetWidth; // trigger reflow to restart pop animation
+      unchangedBadge.classList.add('show');
+      if (unchangedTimer) clearTimeout(unchangedTimer);
+      unchangedTimer = setTimeout(() => {
+        unchangedBadge.classList.remove('show');
+      }, 2800);
+    }
+
+    function isNumericVectorVisible() {
+      return toggleFormula.checked && !calcHidden && !answerHidden;
+    }
+
+    /* =========================================================================
+       BUILD SIGNED AXIS RULER (−3.0 m to +3.0 m)
+       ========================================================================= */
+    function buildRuler() {
+      const startX = Q_X - MAX_R_M * PX_PER_M; // 170
+      const endX = Q_X + MAX_R_M * PX_PER_M;   // 830
+      const width = endX - startX;             // 660
+
+      let html = `<rect x="${startX - 24}" y="0" width="${width + 48}" height="44" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />`;
+
+      for (let t = -30; t <= 30; t++) {
+        const x = Q_X + (t / 10) * PX_PER_M;
+        const isWhole = t % 10 === 0;
+        const isHalf = t % 5 === 0 && !isWhole;
+        const h = isWhole ? 15 : isHalf ? 10 : 5.5;
+        const col = isWhole ? '#334155' : '#94a3b8';
+        const sw = isWhole ? 1.6 : 1;
+
+        html += `<line x1="${x.toFixed(1)}" y1="0" x2="${x.toFixed(1)}" y2="${h}" stroke="${col}" stroke-width="${sw}" />`;
+        if (isWhole) {
+          let label = '';
+          const m = t / 10;
+          if (m === 0) label = '0 (Q)';
+          else if (m > 0) label = `+${m.toFixed(1)} m`;
+          else label = `\u2212${Math.abs(m).toFixed(1)} m`;
+          html += `<text x="${x.toFixed(1)}" y="31" text-anchor="middle" font-size="11.5" font-weight="700" fill="${m === 0 ? '#0f172a' : '#475569'}">${label}</text>`;
+        }
+      }
+
+      // Subtle axis sign hints on left & right ends
+      html += `<text x="${startX - 36}" y="27" text-anchor="end" font-size="11.5" font-weight="800" fill="#64748b">&larr; (&minus;)</text>`;
+      html += `<text x="${endX + 36}" y="27" text-anchor="start" font-size="11.5" font-weight="800" fill="#64748b">(+) &rarr;</text>`;
+
+      rulerLayer.innerHTML = html;
+    }
+
+    /* =========================================================================
+       SYMMETRIC RADIAL ELECTRIC FIELD LINES AROUND Q
+       Strictly even counts, angles ((i + 0.5) / n) * 2π
+       ========================================================================= */
+    function renderFieldLines() {
+      const key = `${toggleField.checked}|${Q}`;
+      if (key === lastFieldKey) return;
+      lastFieldKey = key;
+
+      if (!toggleField.checked || Q === 0) {
+        fieldLinesLayer.innerHTML = '';
+        return;
+      }
+
+      const n = FIELD_LINE_COUNTS[Math.abs(Q)];
+      const isPos = Q > 0;
+      const col = isPos ? '#dc2626' : '#2563eb';
+      const rStart = 38;
+      const rEnd = 240;
+      const rMid = 128;
+
+      let html = '';
+      for (let i = 0; i < n; i++) {
+        const ang = ((i + 0.5) / n) * Math.PI * 2;
+        const c = Math.cos(ang);
+        const s = Math.sin(ang);
+
+        const x1 = Q_X + c * rStart;
+        const y1 = AXIS_Y + s * rStart;
+        const x2 = Q_X + c * rEnd;
+        const y2 = AXIS_Y + s * rEnd;
+
+        const mx = Q_X + c * rMid;
+        const my = AXIS_Y + s * rMid;
+        const arrowDeg = (Math.atan2(isPos ? s : -s, isPos ? c : -c) * 180) / Math.PI;
+
+        html += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="1.5" opacity="0.38" />`;
+        if (my > 22 && my < 268) {
+          html += `<polygon points="5,0 -3.8,-3.3 -3.8,3.3" fill="${col}" opacity="0.62"
+                    transform="translate(${mx.toFixed(1)}, ${my.toFixed(1)}) rotate(${arrowDeg.toFixed(1)})" />`;
+        }
+      }
+
+      fieldLinesLayer.innerHTML = html;
+    }
+
+    /* =========================================================================
+       SPHERE GLYPHS
+       ========================================================================= */
+    function renderGlyphs(container, val, radius, maxGlyphs) {
+      if (val === 0) {
+        container.innerHTML = `<text y="6" text-anchor="middle" font-size="${radius > 25 ? 20 : 14}" font-weight="800" fill="#ffffff">0</text>`;
+        return;
+      }
+      const sym = val > 0 ? '+' : '\u2212';
+      const count = Math.min(maxGlyphs, Math.ceil(Math.abs(val) * 0.7));
+      if (count === 1 || radius < 24) {
+        container.innerHTML = `<text y="${radius > 25 ? 7 : 6}" text-anchor="middle" font-size="${radius > 25 ? 24 : 20}" font-weight="900" fill="#ffffff">${sym}</text>`;
+        return;
+      }
+      let html = `<text y="5" text-anchor="middle" font-size="16" font-weight="900" fill="#ffffff">${sym}</text>`;
+      const ring = count - 1;
+      for (let i = 0; i < ring; i++) {
+        const ang = (i / ring) * Math.PI * 2 - Math.PI / 2;
+        const gx = Math.cos(ang) * 16;
+        const gy = Math.sin(ang) * 16 + 4.5;
+        html += `<text x="${gx.toFixed(1)}" y="${gy.toFixed(1)}" text-anchor="middle" font-size="13" font-weight="900" fill="#ffffff" opacity="0.95">${sym}</text>`;
+      }
+      container.innerHTML = html;
+    }
+
+    /* =========================================================================
+       TEACHER HIDE / SHOW CONTROLS
+       ========================================================================= */
+    function syncTeacherButtons() {
+      calcSection.classList.toggle('is-hidden', calcHidden);
+
+      btnToggleCalc.textContent = calcHidden ? 'Show Calc' : 'Hide Calc';
+      btnToggleCalc.classList.toggle('active-calc', calcHidden);
+
+      btnToggleAnswer.disabled = calcHidden;
+      btnToggleAnswer.textContent = answerHidden ? 'Show Answer' : 'Hide Answer';
+      btnToggleAnswer.classList.toggle('active', answerHidden && !calcHidden);
+    }
+
+    function toggleAnswer() {
+      if (calcHidden) return;
+      answerHidden = !answerHidden;
+      syncTeacherButtons();
+      renderCalculation();
+    }
+
+    function toggleCalc() {
+      calcHidden = !calcHidden;
+      syncTeacherButtons();
+      renderCalculation();
+    }
+
+    function revealAnswer() {
+      answerHidden = false;
+      syncTeacherButtons();
+      renderCalculation();
+    }
+
+    /* =========================================================================
+       RENDER 2-COLUMN NCERT STEP-BY-STEP CALCULATION
+       ========================================================================= */
+    function renderCalculation() {
+      const r = getR();
+      const rStr = r.toFixed(1);
+      const rSq = Math.round(r * r * 100) / 100;
+      const rSqStr = cleanNum(rSq, 2);
+      const aQ = Math.abs(Q);
+      const aq = Math.abs(q);
+      const prodQ = 9 * aQ;
+      const Ex = getEx();
+      const Fx = getFx();
+      const eDirArrow = Ex > 0 ? '&rarr; Right' : Ex < 0 ? '&larr; Left' : '';
+      const fDirArrow = Fx > 0 ? '&rarr; Right' : Fx < 0 ? '&larr; Left' : '';
+
+      const QCls = Q > 0 ? 'pos-ink' : Q < 0 ? 'neg-ink' : 'neu-ink';
+      const qCls = q > 0 ? 'pos-ink' : q < 0 ? 'neg-ink' : 'neu-ink';
+
+      // --- Left Column: Field due to Source Q ---
+      if (Q === 0) {
+        leftStep1.innerHTML = `
+          <span class="step-tag">Step 1</span>
+          <i>E</i> = 9 &times; 10<sup>9</sup> &times;
+          <span class="frac">
+            <span class="frac-num">0</span>
+            <span class="frac-den">(${rStr})<sup>2</sup></span>
+          </span>
+        `;
+        leftStep2.innerHTML = `
+          <span class="step-tag">Step 2</span>
+          <i>E</i> = 0 N/C
+        `;
+        leftAns.innerHTML = answerHidden
+          ? `<button class="ans-reveal-btn" onclick="revealAnswer()">? Click to reveal</button>`
+          : `<div class="ans-pill teal"><i>E</i> = 0 N/C</div>`;
+      } else {
+        leftStep1.innerHTML = `
+          <span class="step-tag">Step 1</span>
+          <i>E</i> = 9 &times; 10<sup>9</sup> &times;
+          <span class="frac">
+            <span class="frac-num"><span class="${QCls}">${aQ}</span> &times; 10<sup>&minus;6</sup></span>
+            <span class="frac-den">(${rStr})<sup>2</sup></span>
+          </span>
+        `;
+        leftStep2.innerHTML = `
+          <span class="step-tag">Step 2</span>
+          <i>E</i> =
+          <span class="frac">
+            <span class="frac-num">9 &times; <span class="${QCls}">${aQ}</span> &times; 10<sup>3</sup></span>
+            <span class="frac-den">${rStr}<sup>2</sup></span>
+          </span>
+          =
+          <span class="frac">
+            <span class="frac-num">${prodQ} &times; 10<sup>3</sup></span>
+            <span class="frac-den">${rSqStr}</span>
+          </span>
+        `;
+        if (answerHidden) {
+          leftAns.innerHTML = `<button class="ans-reveal-btn" onclick="revealAnswer()">? Click to reveal</button>`;
+        } else {
+          const sci = fmtESciHTML(Ex);
+          leftAns.innerHTML = `
+            <div class="ans-pill teal">
+              <span><i>E</i> = ${fmtE(Ex)} N/C</span>
+              ${sci ? `<span class="ans-sci">( ${sci} )</span>` : ''}
+              <span>${eDirArrow}</span>
+            </div>
+          `;
+        }
+      }
+
+      // --- Right Column: Test Charge Proof F = qE & E = F/q ---
+      if (Q === 0) {
+        rightLine1.innerHTML = `<i>F</i> = <i>q</i> &middot; <i>E</i> = 0 N`;
+        rightLine2.innerHTML = `<i>E</i> = 0 N/C`;
+        rightCallout.innerHTML = `<span class="callout-chip teal">No source charge Q &rArr; E = 0, F = 0</span>`;
+      } else if (q === 0) {
+        rightLine1.innerHTML = `<i>F</i> = 0 &times; <i>E</i> = 0 N`;
+        if (answerHidden) {
+          rightLine2.innerHTML = `<span class="zero-proof-note"><i>q</i> = 0 &rArr; cannot divide by 0, yet <i>E</i> = lim<sub><i>q</i>&rarr;0</sub> <i>F</i>/<i>q</i> still exists at <i>P</i>!</span>`;
+        } else {
+          rightLine2.innerHTML = `<span class="zero-proof-note"><i>q</i> = 0 &rArr; cannot divide by 0, yet <i>E</i> = lim<sub><i>q</i>&rarr;0</sub> <i>F</i>/<i>q</i> = <span class="teal-ink">${fmtESigned(Ex)} N/C</span> (${eDirArrow}) still exists at <i>P</i>!</span>`;
+        }
+        rightCallout.innerHTML = `<span class="callout-chip teal">No test charge needed for E to exist!</span>`;
+      } else {
+        const signedqStr = q > 0 ? `+${aq}` : `\u2212${aq}`;
+        const signedEStr = fmtESigned(Ex);
+        const signedFStr = fmtFSigned(Fx);
+
+        if (answerHidden) {
+          rightLine1.innerHTML = `<i>F</i> = (<span class="${qCls}">${signedqStr}</span> &times; 10<sup>&minus;6</sup>) &times; (<i>E</i>) = <button class="ans-reveal-btn" onclick="revealAnswer()">? Click to reveal</button>`;
+          rightLine2.innerHTML = `
+            <i>E</i> =
+            <span class="frac frac-sm">
+              <span class="frac-num"><i>F</i></span>
+              <span class="frac-den"><i>q</i></span>
+            </span>
+            = <button class="ans-reveal-btn" onclick="revealAnswer()">? Click to reveal</button>
+          `;
+        } else {
+          rightLine1.innerHTML = `<i>F</i> = (<span class="${qCls}">${signedqStr}</span> &times; 10<sup>&minus;6</sup>) &times; (<span class="teal-ink">${signedEStr}</span>) = <b>${signedFStr} N</b> (${fDirArrow})`;
+          rightLine2.innerHTML = `
+            <i>E</i> =
+            <span class="frac frac-sm">
+              <span class="frac-num"><i>F</i></span>
+              <span class="frac-den"><i>q</i></span>
+            </span>
+            =
+            <span class="frac frac-sm">
+              <span class="frac-num">${signedFStr}</span>
+              <span class="frac-den">${signedqStr} &times; 10<sup>&minus;6</sup></span>
+            </span>
+            = <span class="teal-ink">${signedEStr} N/C</span> (${eDirArrow})
+          `;
+        }
+
+        if (q < 0 && Ex > 0) {
+          rightCallout.innerHTML = `<span class="callout-chip rose">Minus cancels (&minus;/&minus; = +) &bull; E unchanged!</span>`;
+        } else if (q < 0 && Ex < 0) {
+          rightCallout.innerHTML = `<span class="callout-chip rose">Sign kept (+/&minus; = &minus;) &bull; E unchanged!</span>`;
+        } else {
+          rightCallout.innerHTML = `<span class="callout-chip teal">q cancels &bull; E independent of q!</span>`;
+        }
+      }
+    }
+
+    /* =========================================================================
+       CONTROLS & SNAP LOGIC (Skips (−0.5, +0.5))
+       ========================================================================= */
+    function snapValidXp(val) {
+      let v = Math.round(val * 10) / 10;
+      v = Math.max(-MAX_R_M, Math.min(MAX_R_M, v));
+      if (v > -MIN_R_M && v < MIN_R_M) {
+        v = v < 0 ? -MIN_R_M : MIN_R_M;
+      }
+      return v;
+    }
+
+    function setQ(val) {
+      Q = Math.max(-10, Math.min(10, Math.round(val)));
+      QSlider.value = Q;
+      updateUI();
+    }
+
+    function stepQ(delta) {
+      setQ(Q + delta);
+    }
+
+    function setq(val) {
+      const next = Math.max(-5, Math.min(5, Math.round(val)));
+      const changed = next !== q;
+      q = next;
+      qSlider.value = q;
+      updateUI();
+      if (changed && Q !== 0) showUnchangedPop();
+    }
+
+    function stepq(delta) {
+      setq(q + delta);
+    }
+
+    function flipq() {
+      if (q === 0) setq(-2);
+      else setq(-q);
+    }
+
+    function doubleq() {
+      if (q === 0) setq(2);
+      else {
+        const doubled = Math.sign(q) * Math.min(5, Math.abs(q) * 2);
+        setq(doubled);
+      }
+    }
+
+    function doubler() {
+      const dir = xPosM >= 0 ? 1 : -1;
+      const newR = Math.min(MAX_R_M, getR() * 2);
+      xPosM = Math.round(dir * newR * 10) / 10;
+      xpSlider.value = xPosM.toFixed(1);
+      updateUI();
+    }
+
+    function resetSim() {
+      Q = 4;
+      q = 2;
+      xPosM = 2.0;
+      QSlider.value = Q;
+      qSlider.value = q;
+      xpSlider.value = xPosM.toFixed(1);
+      unchangedBadge.classList.remove('show');
+      updateUI();
+    }
+
+    QSlider.addEventListener('input', (e) => setQ(parseInt(e.target.value, 10)));
+    qSlider.addEventListener('input', (e) => setq(parseInt(e.target.value, 10)));
+    xpSlider.addEventListener('input', (e) => {
+      xPosM = snapValidXp(parseFloat(e.target.value));
+      xpSlider.value = xPosM.toFixed(1);
+      updateUI();
+    });
+
+    toggleFormula.addEventListener('change', () => {
+      eqCard.classList.toggle('is-hidden', !toggleFormula.checked);
+    });
+    toggleField.addEventListener('change', () => renderFieldLines());
+    toggleRhat.addEventListener('change', () => {
+      rhatLayer.style.display = toggleRhat.checked ? '' : 'none';
+    });
+    toggleRuler.addEventListener('change', () => {
+      rulerLayer.style.display = toggleRuler.checked ? '' : 'none';
+    });
+
+    /* =========================================================================
+       UPDATE UI & STATUS PILL
+       ========================================================================= */
+    function updateUI() {
+      const r = getR();
+
+      // Dock badges
+      QBadge.textContent = fmtCharge(Q);
+      QBadge.className = 'ctrl-badge ' + (Q > 0 ? 'pos' : Q < 0 ? 'neg' : 'neu');
+      qBadge.textContent = fmtCharge(q);
+      qBadge.className = 'ctrl-badge ' + (q > 0 ? 'pos' : q < 0 ? 'neg' : 'neu');
+      rBadge.textContent = `r = ${r.toFixed(1)} m`;
+
+      // Source charge Q visuals
+      sourceQBody.setAttribute('fill', Q > 0 ? 'url(#spherePosGrad)' : Q < 0 ? 'url(#sphereNegGrad)' : 'url(#sphereNeuGrad)');
+      sourceQAura.setAttribute('fill', Q > 0 ? 'url(#auraPosGrad)' : 'url(#auraNegGrad)');
+      sourceQAura.setAttribute('r', Q === 0 ? '0' : (42 + Math.abs(Q) * 2.5).toFixed(1));
+      sourceQCapBg.setAttribute('stroke', Q > 0 ? '#fecaca' : Q < 0 ? '#bfdbfe' : '#cbd5e1');
+      sourceQCaption.setAttribute('fill', Q > 0 ? '#991b1b' : Q < 0 ? '#1e3a8a' : '#334155');
+      sourceQCaption.textContent = `Q = ${fmtCharge(Q)}`;
+      renderGlyphs(sourceQGlyphs, Q, 34, 7);
+
+      // Test charge q / Hollow probe point P visuals
+      if (q === 0) {
+        testQSphere.style.display = 'none';
+        testQHollow.style.display = '';
+        pointPRing.style.display = 'none';
+        pointPCapBg.setAttribute('stroke', '#5eead4');
+        pointPCaption.setAttribute('fill', '#0f766e');
+        pointPCaption.textContent = 'P (q = 0)';
+      } else {
+        testQSphere.style.display = '';
+        testQHollow.style.display = 'none';
+        pointPRing.style.display = '';
+        testQBody.setAttribute('fill', q > 0 ? 'url(#spherePosGrad)' : 'url(#sphereNegGrad)');
+        pointPCapBg.setAttribute('stroke', q > 0 ? '#fecaca' : '#bfdbfe');
+        pointPCaption.setAttribute('fill', q > 0 ? '#991b1b' : '#1e3a8a');
+        pointPCaption.textContent = `q = ${fmtCharge(q)}`;
+        renderGlyphs(testQGlyphs, q, 19, 1);
+      }
+
+      // Dynamic Status Pill
+      if (Q === 0) {
+        statusPill.className = 'status-pill zero';
+        statusText.textContent = 'No source charge (Q = 0) \u2022 E = 0, F = 0';
+      } else if (q === 0) {
+        statusPill.className = 'status-pill probe-only';
+        statusText.textContent = 'No test charge (q = 0) \u2022 F = 0, but E still exists at point P!';
+      } else if (Q > 0 && q > 0) {
+        statusPill.className = 'status-pill outward-same';
+        statusText.textContent = 'E points OUTWARD (from +Q) \u2022 q > 0: F same direction as E';
+      } else if (Q > 0 && q < 0) {
+        statusPill.className = 'status-pill outward-rev';
+        statusText.textContent = 'E points OUTWARD (from +Q) \u2022 q < 0: F reverses, E unchanged!';
+      } else if (Q < 0 && q > 0) {
+        statusPill.className = 'status-pill inward-same';
+        statusText.textContent = 'E points INWARD (toward \u2212Q) \u2022 q > 0: F same direction as E';
+      } else {
+        statusPill.className = 'status-pill inward-rev';
+        statusText.textContent = 'E points INWARD (toward \u2212Q) \u2022 q < 0: F reverses, E unchanged!';
+      }
+
+      renderFieldLines();
+      renderCalculation();
+    }
+
+    /* =========================================================================
+       DIRECT MOUSE & TOUCH DRAGGING OF POINT P
+       ========================================================================= */
+    let draggingP = false;
+
+    function getSvgX(evt) {
+      const pt = svg.createSVGPoint();
+      pt.x = evt.clientX;
+      pt.y = evt.clientY;
+      return pt.matrixTransform(svg.getScreenCTM().inverse()).x;
+    }
+
+    pointPGroup.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      pointPGroup.setPointerCapture(e.pointerId);
+      draggingP = true;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!draggingP) return;
+      const rawM = (getSvgX(e) - Q_X) / PX_PER_M;
+      xPosM = snapValidXp(rawM);
+      xpSlider.value = xPosM.toFixed(1);
+      updateUI();
+    });
+
+    window.addEventListener('pointerup', () => { draggingP = false; });
+    window.addEventListener('pointercancel', () => { draggingP = false; });
+
+    /* =========================================================================
+       HELPER: SAFE CLAMPED HORIZONTAL BADGE POSITIONING
+       ========================================================================= */
+    function placeVector(groupEl, lineEl, headEl, badgeEl, textEl, anchorX, y, dir, len, label, col, bg, stroke, ink) {
+      const head = 13;
+      const tipX = anchorX + dir * len;
+      const shaftX = tipX - dir * head;
+
+      groupEl.style.display = '';
+      lineEl.setAttribute('x1', anchorX.toFixed(1));
+      lineEl.setAttribute('x2', shaftX.toFixed(1));
+      lineEl.setAttribute('y1', y);
+      lineEl.setAttribute('y2', y);
+      lineEl.setAttribute('stroke', col);
+
+      headEl.setAttribute('points', `${tipX.toFixed(1)},${y} ${shaftX.toFixed(1)},${y - 8.5} ${shaftX.toFixed(1)},${y + 8.5}`);
+      headEl.setAttribute('fill', col);
+
+      const bw = Math.max(label.length <= 2 ? 36 : 96, label.length * 7.6 + 18);
+      const centerX = Math.max(12 + bw / 2, Math.min(988 - bw / 2, (anchorX + tipX) / 2));
+
+      badgeEl.setAttribute('x', (centerX - bw / 2).toFixed(1));
+      badgeEl.setAttribute('width', bw.toFixed(1));
+      badgeEl.setAttribute('fill', bg);
+      badgeEl.setAttribute('stroke', stroke);
+
+      textEl.setAttribute('x', centerX.toFixed(1));
+      textEl.setAttribute('fill', ink);
+      textEl.textContent = label;
+    }
+
+    /* =========================================================================
+       60 FPS SMOOTH ANIMATION LOOP
+       ========================================================================= */
+    function animate() {
+      const targetPx = Q_X + xPosM * PX_PER_M;
+      smoothPx += (targetPx - smoothPx) * 0.28;
+
+      const Ex = getEx();
+      const Fx = getFx();
+      const Emag = Math.abs(Ex);
+      const Fmag = Math.abs(Fx);
+      const showNums = isNumericVectorVisible();
+
+      // Power/log scaling so doubling r or q pops visually
+      const targetELen = Emag < 1e-9 ? 0 : Math.max(38, Math.min(132, 34 + Math.pow(Emag / 1000, 0.36) * 44));
+      const targetFLen = Fmag < 1e-12 ? 0 : Math.max(36, Math.min(145, 32 + Math.pow(Fmag * 100, 0.38) * 34));
+
+      smoothELen += (targetELen - smoothELen) * 0.22;
+      smoothFLen += (targetFLen - smoothFLen) * 0.22;
+
+      pointPGroup.setAttribute('transform', `translate(${smoothPx.toFixed(1)}, ${AXIS_Y})`);
+      pGuideLine.setAttribute('x1', smoothPx.toFixed(1));
+      pGuideLine.setAttribute('x2', smoothPx.toFixed(1));
+
+      // Unit vector r̂ pointing from Q toward P
+      const rDir = getRDir();
+      const rhStart = Q_X + rDir * 44;
+      const rhTip = rhStart + rDir * 38;
+      const rhShaft = rhTip - rDir * 9;
+      rhatLine.setAttribute('x1', rhStart.toFixed(1));
+      rhatLine.setAttribute('x2', rhShaft.toFixed(1));
+      rhatHead.setAttribute('points', `${rhTip.toFixed(1)},198 ${rhShaft.toFixed(1)},193 ${rhShaft.toFixed(1)},203`);
+      rhatLabel.setAttribute('x', ((rhStart + rhTip) / 2).toFixed(1));
+
+      // Distance dimension line
+      const leftX = Math.min(Q_X, smoothPx);
+      const rightX = Math.max(Q_X, smoothPx);
+      const midX = (leftX + rightX) / 2;
+      distDropQ.setAttribute('x1', Q_X);
+      distDropQ.setAttribute('x2', Q_X);
+      distDropP.setAttribute('x1', smoothPx.toFixed(1));
+      distDropP.setAttribute('x2', smoothPx.toFixed(1));
+      distSpanLine.setAttribute('x1', leftX.toFixed(1));
+      distSpanLine.setAttribute('x2', rightX.toFixed(1));
+      distArrowL.setAttribute('points', `${leftX.toFixed(1)},246 ${(leftX + 9).toFixed(1)},241.5 ${(leftX + 9).toFixed(1)},250.5`);
+      distArrowR.setAttribute('points', `${rightX.toFixed(1)},246 ${(rightX - 9).toFixed(1)},241.5 ${(rightX - 9).toFixed(1)},250.5`);
+      distPillBg.setAttribute('x', (midX - 40).toFixed(1));
+      distLabel.setAttribute('x', midX.toFixed(1));
+      distLabel.textContent = `r = ${getR().toFixed(1)} m`;
+
+      // Electric Field Vector E (Always Deep Teal #0f766e)
+      if (Emag < 1e-9 || smoothELen < 4) {
+        vecEGroup.style.display = 'none';
+      } else {
+        const eDir = Ex > 0 ? 1 : -1;
+        const eLabel = showNums ? `E = ${fmtE(Ex)} N/C` : 'E';
+        placeVector(vecEGroup, vecELine, vecEHead, vecEBadge, vecEText,
+          smoothPx, 114, eDir, smoothELen, eLabel,
+          '#0f766e', '#f0fdfa', '#5eead4', '#0f766e');
+      }
+
+      // Force Vector F (Indigo when q > 0, Rose when q < 0)
+      if (Fmag < 1e-12 || smoothFLen < 4) {
+        vecFGroup.style.display = 'none';
+      } else {
+        const fDir = Fx > 0 ? 1 : -1;
+        const fLabel = showNums ? `F = ${fmtF(Fx)} N` : 'F';
+        const isPosq = q > 0;
+        placeVector(vecFGroup, vecFLine, vecFHead, vecFBadge, vecFText,
+          smoothPx, 58, fDir, smoothFLen, fLabel,
+          isPosq ? '#4f46e5' : '#e11d48',
+          isPosq ? '#eef2ff' : '#fff1f2',
+          isPosq ? '#a5b4fc' : '#fda4af',
+          isPosq ? '#3730a3' : '#be123c');
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    window.onload = function () {
+      buildRuler();
+      syncTeacherButtons();
+      updateUI();
+      animate();
+    };
+  </script>
+</body>
+</html>
